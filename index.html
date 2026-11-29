@@ -58,6 +58,32 @@
   .tabs div{font-size:13px;padding:12px 2px}
   input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;min-height:49px;-webkit-appearance:none;appearance:none;text-align:left}
   input[type="date"]::-webkit-date-and-time-value{text-align:left}
+
+  /* ---- compact professional look ---- */
+  body { font-size:15px; background:#f6f2f5; }
+  header { padding-top:calc(10px + env(safe-area-inset-top, 0px)) !important; padding-bottom:10px; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  header h1 { font-size:17px; letter-spacing:.2px; }
+  main { padding:8px 12px 84px; }
+  label { font-size:12.5px; font-weight:600; color:#4a4a4a; margin:11px 0 4px; letter-spacing:.2px; }
+  input, select, textarea { padding:10px 12px; border-radius:8px; font-size:16px; }
+  .chips { gap:6px; }
+  .chip { padding:9px 12px; border-radius:8px; font-size:13.5px; }
+  .seg { display:flex; flex-wrap:nowrap; gap:6px; }
+  .seg .chip { flex:1 1 0; min-width:0; text-align:center; padding:10px 2px; font-size:13px; white-space:nowrap; }
+  .two { display:grid; grid-template-columns:1.2fr 1fr; gap:10px; }
+  .two > div { min-width:0; }
+  .finder { display:grid; grid-template-columns:1fr auto; gap:8px; }
+  .finder .btn { width:auto; margin:0; padding:0 20px; }
+  .item { border-radius:10px; padding:10px; margin-top:8px; }
+  .item .row { margin-top:6px; }
+  .rm { font-size:13px; padding:2px 0; margin-bottom:2px; }
+  .btn { padding:12px; font-size:16px; border-radius:10px; }
+  .btn.ghost { margin-top:8px; }
+  .total { font-size:16px; padding:10px 12px; margin:14px 0 4px; border-radius:8px; }
+  .card { border-radius:10px; padding:10px 12px; margin-top:8px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  #savebar { padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) !important; box-shadow:0 -1px 6px rgba(0,0,0,.08); border-top:none; }
+  .tabs div { font-size:12.5px; padding:11px 2px; }
+  .msg { padding:10px 12px; margin-top:10px; font-size:14px; }
 </style>
 </head>
 <body>
@@ -90,51 +116,50 @@
 
   <div id="formBody">
     <div id="editBar" class="msg err hidden">Editing order <b id="editNo"></b> <a id="editCancel" style="text-decoration:underline;cursor:pointer;float:right">Cancel</a></div>
-    <label for="customer">Customer name</label>
-    <input id="customer" type="text" autocomplete="off" placeholder="e.g. John Wick">
-
-    <label for="phone">Customer phone</label>
-    <input id="phone" type="tel" inputmode="tel" placeholder="98XXXXXXXX">
+    <div class="two">
+      <div><label for="customer">Customer name</label>
+      <input id="customer" type="text" autocomplete="off" placeholder="e.g. John Wick"></div>
+      <div><label for="phone">Customer phone</label>
+      <input id="phone" type="tel" inputmode="tel" placeholder="98XXXXXXXX"></div>
+    </div>
     <label for="address">Address / location</label>
     <input id="address" type="text" autocomplete="off" placeholder="Area, landmark">
 
     <label>Order came from</label>
-    <div id="sourceChips" class="chips"></div>
+    <div id="sourceChips" class="chips seg"></div>
 
     <label>Items</label>
     <div id="items"></div>
     <button id="addItem" class="btn ghost" type="button">+ Add another item</button>
 
     <label>Payment mode</label>
-    <div id="modeChips" class="chips"></div>
+    <div id="modeChips" class="chips seg"></div>
 
-    <label for="txn">Fonepay / bank transaction ID <span class="hint">(if paid)</span></label>
+    <label for="txn">Transaction ID <span class="hint">(if paid online)</span></label>
     <input id="txn" type="text" autocomplete="off" placeholder="Optional">
 
     <label>Delivery by</label>
-    <div id="delChips" class="chips"></div>
-    <div id="boxPD" class="hidden"><label for="charge">Delivery charge, Rs <span class="hint">(added to the customer's total)</span></label>
+    <div id="delChips" class="chips seg"></div>
+    <div id="boxPD" class="hidden"><label for="charge">Delivery charge, Rs</label>
     <input id="charge" type="number" inputmode="decimal" min="0" placeholder="Optional">
-    <div id="freeChip" class="chip" style="display:inline-block;margin-top:10px">Free delivery (Bellaz pays)</div></div>
+    <div id="freeChip" class="chip" style="display:inline-block;margin-top:10px">Free delivery</div></div>
 
 
     <div id="boxPay" class="hidden">
-      <div id="payToggle" class="chip" style="display:inline-block;margin-top:16px">+ Customer paid some amount in advance</div>
-      <div id="payFields" class="card hidden">
-        <label style="margin-top:0">Type of payment</label><div id="payType" class="chips"></div>
-        <label for="payAmt">Amount received, Rs</label>
+      <div id="payToggle" class="chip" style="display:inline-block;margin-top:12px">+ Advance payment</div>
+      <div id="payFields" class="card hidden" style="margin-top:8px">
+        <label for="payAmt" style="margin-top:0">Amount received, Rs</label>
         <input id="payAmt" type="number" inputmode="decimal" min="0" placeholder="0">
-        <label>Paid via</label><div id="payVia" class="chips"></div>
-        <label for="payTxn">Transaction ID <span class="hint">(optional)</span></label>
-        <input id="payTxn" type="text" autocomplete="off" placeholder="Optional">
+        <label>Paid via</label><div id="payVia" class="chips seg"></div>
       </div>
     </div>
 
-    <label for="date">Order date</label>
-    <input id="date" type="date">
-
-    <label for="note">Note <span class="hint">(optional)</span></label>
-    <input id="note" type="text" autocomplete="off" placeholder="Optional">
+    <div class="two">
+      <div><label for="date">Order date</label>
+      <input id="date" type="date"></div>
+      <div><label for="note">Note <span class="hint">(optional)</span></label>
+      <input id="note" type="text" autocomplete="off" placeholder="Optional"></div>
+    </div>
 
     <div class="total"><span>Customer pays</span><span id="total">Rs 0</span></div>
     <div id="totalNote" class="hint" style="text-align:right;margin:-2px 4px 8px"></div>
@@ -149,8 +174,7 @@
 
 <main id="returnView" class="hidden">
   <label for="retOrder">Order number or customer phone</label>
-  <input id="retOrder" type="text" placeholder="BW-0031 or phone number" autocomplete="off">
-  <button id="retFind" class="btn ghost" type="button">Find order</button>
+  <div class="finder"><input id="retOrder" type="text" placeholder="BW-0031 or phone number" autocomplete="off"><button id="retFind" class="btn primary" type="button">Find</button></div>
   <div id="retOrders"></div>
   <div id="retBody" class="hidden">
     <div id="retInfo" class="card"></div>
@@ -172,9 +196,8 @@
 </main>
 
 <main id="exchangeView" class="hidden">
-  <label for="exQ">Customer phone or order number</label>
-  <input id="exQ" type="text" autocomplete="off" placeholder="98XXXXXXXX or BW-0031">
-  <button id="exFind" class="btn ghost" type="button">Find orders</button>
+  <label for="exQ">Order number or customer phone</label>
+  <div class="finder"><input id="exQ" type="text" placeholder="BW-0031 or phone number" autocomplete="off"><button id="exFind" class="btn primary" type="button">Find</button></div>
   <div id="exOrders"></div>
   <div id="exForm" class="hidden">
     <div id="exInfo" class="card"></div>
@@ -230,6 +253,7 @@
 <script>
 (function () {
   var cfg = null, pin = '', source = '', mode = '', delivery = '', requestId = '', editing = null, freeDel = false, payOpen = false, payType = '', payVia = '';
+  var SHORT = { 'Bank Transfer': 'Bank', 'Pick & Drop COD': 'P&D COD', 'Customer pickup': 'Pickup' };
   var PAY_TYPES = ['Booking advance', 'Half payment', 'Delivery charge only'], PAY_VIA = ['Fonepay', 'Bank Transfer', 'Cash'];
 
   function $(id) { return document.getElementById(id); }
@@ -264,7 +288,7 @@
   function chips(boxId, values, onPick) {
     var box = $(boxId); box.innerHTML = '';
     values.forEach(function (v) {
-      var c = document.createElement('div'); c.className = 'chip'; c.textContent = v;
+      var c = document.createElement('div'); c.className = 'chip'; c.textContent = SHORT[v] || v; c.dataset.v = v;
       c.onclick = function () {
         Array.prototype.forEach.call(box.children, function (x) { x.classList.remove('on'); });
         c.classList.add('on'); onPick(v);
@@ -352,19 +376,17 @@
   }
   function payPanel(c, o, payable) {
     if (c.querySelector('.paypanel')) return;
-    var s2 = { type: '', via: '' }, id = uid();
+    var via = '', id = uid();
     var box = document.createElement('div'); box.className = 'paypanel'; box.style.marginTop = '10px';
     var lb = function (t) { var l = document.createElement('small'); l.style.display = 'block'; l.style.margin = '6px 0 4px'; l.textContent = t; return l; };
     var amt = document.createElement('input'); amt.type = 'number'; amt.inputMode = 'decimal'; amt.min = '0'; amt.placeholder = 'Amount received, Rs';
-    var txn = document.createElement('input'); txn.type = 'text'; txn.placeholder = 'Transaction ID (optional)'; txn.style.marginTop = '8px';
     var msg = document.createElement('div'); msg.className = 'msg err hidden';
     var sv = document.createElement('button'); sv.className = 'btn primary'; sv.type = 'button'; sv.textContent = 'Save payment'; sv.style.marginTop = '10px';
     function bad(m) { msg.textContent = m; show(msg, true); }
     sv.onclick = function () {
       var a = Number(amt.value) || 0;
       if (!(a > 0)) return bad('Please enter the amount received.');
-      if (!s2.type) return bad('Please choose the type of payment.');
-      if (!s2.via) return bad('Please choose how the customer paid.');
+      if (!via) return bad('Please choose how the customer paid.');
       show(msg, false); sv.disabled = true;
       google.script.run.withSuccessHandler(function (r) {
         sv.disabled = false;
@@ -372,11 +394,11 @@
         alert('Payment saved (' + r.payId + ').\nBalance Pick & Drop collects: ' + money(r.balance));
         loadOrders();
       }).withFailureHandler(function () { sv.disabled = false; bad('No connection. Press Save payment again.'); })
-        .addPayment(pin, { requestId: id, orderNo: o.orderNo, amount: a, via: s2.via, type: s2.type, txn: txn.value });
+        .addPayment(pin, { requestId: id, orderNo: o.orderNo, amount: a, via: via, type: 'Advance payment', txn: '' });
     };
-    box.appendChild(lb('Type of payment')); box.appendChild(miniChips(PAY_TYPES, function (v) { s2.type = v; }));
-    box.appendChild(amt); box.appendChild(lb('Paid via')); box.appendChild(miniChips(PAY_VIA, function (v) { s2.via = v; }));
-    box.appendChild(txn); box.appendChild(msg); box.appendChild(sv);
+    var vb = miniChips(PAY_VIA, function (v) { via = v; }); vb.className = 'chips seg';
+    Array.prototype.forEach.call(vb.children, function (x) { if (SHORT[x.textContent]) x.textContent = SHORT[x.textContent]; });
+    box.appendChild(amt); box.appendChild(lb('Paid via')); box.appendChild(vb); box.appendChild(msg); box.appendChild(sv);
     c.appendChild(box);
   }
 
@@ -384,14 +406,13 @@
     source = ''; mode = ''; delivery = ''; requestId = uid(); editing = null; freeDel = false; $('freeChip').classList.remove('on'); show($('editBar'), false);
     $('customer').value = ''; $('txn').value = ''; $('charge').value = ''; $('note').value = '';
     $('date').value = cfg.today;
-    payOpen = false; payType = ''; payVia = ''; $('payAmt').value = ''; $('payTxn').value = ''; show($('payFields'), false); $('payToggle').classList.remove('on');
-    chips('payType', PAY_TYPES, function (v) { payType = v; });
+    payOpen = false; payVia = ''; $('payAmt').value = ''; show($('payFields'), false); $('payToggle').classList.remove('on');
     chips('payVia', PAY_VIA, function (v) { payVia = v; });
     $('items').innerHTML = ''; addItem(); recalc();
-    chips('sourceChips', cfg.sources, function (v) { source = v; });
+    chipsSel('sourceChips', cfg.sources, 'Instagram', function (v) { source = v; });
     chipsSel('modeChips', cfg.modes, 'Pick & Drop COD', function (v) { mode = v; updatePayBox(); });
     chipsSel('delChips', ['Pick & Drop', 'Ride app', 'Customer pickup', 'Other'], 'Pick & Drop', function (v) {
-      delivery = v; show($('boxPD'), v === 'Pick & Drop'); recalc(); if (v === 'Ride app') Array.prototype.forEach.call($('modeChips').children, function (c) { if (c.textContent === 'Fonepay') c.click(); });
+      delivery = v; show($('boxPD'), v === 'Pick & Drop'); recalc(); if (v === 'Ride app') Array.prototype.forEach.call($('modeChips').children, function (c) { if (c.dataset.v === 'Fonepay') c.click(); });
     });
     ['phone', 'address'].forEach(function (i) { $(i).value = ''; });
     show($('boxPD'), delivery === 'Pick & Drop');
@@ -407,7 +428,7 @@
     return { requestId: requestId, customer: $('customer').value, source: source, mode: mode, items: items,
              txn: $('txn').value, charge: $('charge').value, date: $('date').value, note: $('note').value,
              phone: $('phone').value, address: $('address').value, delivery: delivery, free: freeDel ? 'Yes' : '', editOrderNo: editing || '',
-             pay: (payActive() && Number($('payAmt').value) > 0) ? { amount: $('payAmt').value, via: payVia, type: payType, txn: $('payTxn').value } : null };
+             pay: (payActive() && Number($('payAmt').value) > 0) ? { amount: $('payAmt').value, via: payVia, type: 'Advance payment', txn: '' } : null };
   }
 
   function err(msg) { $('formErr').textContent = msg; show($('formErr'), true); window.scrollTo(0, document.body.scrollHeight); }
@@ -425,13 +446,11 @@
     if (!o.delivery) return err('Please choose how it will be delivered.');
     if (o.delivery !== 'Customer pickup' && (!o.phone.trim() || !o.address.trim())) return err('Please enter the customer phone and address.');
     if (!o.date) return err('Please choose the order date.');
-    if (payActive() && (Number($('payAmt').value) > 0 || payType || payVia)) {
+    if (payActive() && (Number($('payAmt').value) > 0 || payVia)) {
       var pa = Number($('payAmt').value) || 0, pp = parts();
-      if (!(pa > 0)) return err('Please enter the amount received in advance.');
-      if (!payType) return err('Please choose the type of advance payment.');
-      if (!payVia) return err('Please choose how the customer paid (Fonepay, Bank or Cash).');
-      if (pa > pp.payable) return err('The amount received is more than the order total (' + money(pp.payable) + ').');
-      if (payType === 'Delivery charge only' && pa > pp.dc) return err('Delivery charge payment cannot be more than the delivery charge (' + money(pp.dc) + ').');
+      if (!(pa > 0)) return err('Please enter the advance amount received.');
+      if (!payVia) return err('Please choose how the customer paid the advance (Fonepay, Bank or Cash).');
+      if (pa > pp.payable) return err('The advance is more than the order total (' + money(pp.payable) + ').');
     }
     show($('formErr'), false); show($('busy'), true); $('saveBtn').disabled = true;
     google.script.run
@@ -530,7 +549,7 @@
       var o = r.order; resetForm(); tab('new');
       $('customer').value = o.customer; $('phone').value = o.phone; $('address').value = o.address;
       $('txn').value = o.txn; $('charge').value = o.charge; $('date').value = o.date; $('note').value = o.note;
-      var pickChip = function (id, v) { Array.prototype.forEach.call($(id).children, function (c) { if (c.textContent === v) c.click(); }); };
+      var pickChip = function (id, v) { Array.prototype.forEach.call($(id).children, function (c) { if (c.dataset.v === v) c.click(); }); };
       pickChip('sourceChips', o.source); pickChip('delChips', o.delivery); pickChip('modeChips', o.mode);
       $('charge').value = o.charge; if (o.free === 'Yes') $('freeChip').click();
       $('items').innerHTML = ''; o.items.forEach(function (it) { addItem(it); }); recalc();
@@ -661,7 +680,7 @@
   var ret = { order: null, reason: '', via: '', stock: 'Yes', id: '' };
   function chipsSel(id, vals, def, cb) {
     chips(id, vals, cb);
-    Array.prototype.forEach.call($(id).children, function (c) { if (c.textContent === def) c.click(); });
+    Array.prototype.forEach.call($(id).children, function (c) { if (c.dataset.v === def) c.click(); });
   }
   function retErr(m) { $('retErr').textContent = m; show($('retErr'), !!m); }
   function retTotal() {
