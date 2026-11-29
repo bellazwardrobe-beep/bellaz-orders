@@ -118,6 +118,18 @@
     <div id="freeChip" class="chip" style="display:inline-block;margin-top:10px">Free delivery (Bellaz pays)</div></div>
 
 
+    <div id="boxPay" class="hidden">
+      <div id="payToggle" class="chip" style="display:inline-block;margin-top:16px">+ Customer paid some amount in advance</div>
+      <div id="payFields" class="card hidden">
+        <label style="margin-top:0">Type of payment</label><div id="payType" class="chips"></div>
+        <label for="payAmt">Amount received, Rs</label>
+        <input id="payAmt" type="number" inputmode="decimal" min="0" placeholder="0">
+        <label>Paid via</label><div id="payVia" class="chips"></div>
+        <label for="payTxn">Transaction ID <span class="hint">(optional)</span></label>
+        <input id="payTxn" type="text" autocomplete="off" placeholder="Optional">
+      </div>
+    </div>
+
     <label for="date">Order date</label>
     <input id="date" type="date">
 
@@ -126,6 +138,7 @@
 
     <div class="total"><span>Customer pays</span><span id="total">Rs 0</span></div>
     <div id="totalNote" class="hint" style="text-align:right;margin:-2px 4px 8px"></div>
+    <div id="balBox" class="total hidden" style="background:#e3f4ea;color:#1f7a4d;margin-top:6px"><span>Balance Pick &amp; Drop collects</span><span id="balAmt">Rs 0</span></div>
     <div id="formErr" class="msg err hidden"></div>
   </div>
 </main>
@@ -216,7 +229,8 @@
 </script>
 <script>
 (function () {
-  var cfg = null, pin = '', source = '', mode = '', delivery = '', requestId = '', editing = null, freeDel = false;
+  var cfg = null, pin = '', source = '', mode = '', delivery = '', requestId = '', editing = null, freeDel = false, payOpen = false, payType = '', payVia = '';
+  var PAY_TYPES = ['Booking advance', 'Half payment', 'Delivery charge only'], PAY_VIA = ['Fonepay', 'Bank Transfer', 'Cash'];
 
   function $(id) { return document.getElementById(id); }
   function show(el, on) { el.classList[on ? 'remove' : 'add']('hidden'); }
@@ -306,21 +320,76 @@
     $('items').appendChild(wrap);
   }
 
-  function recalc() {
+  function parts() {
     var t = 0;
     Array.prototype.forEach.call(document.querySelectorAll('.amt'), function (a) { t += Number(a.value) || 0; });
     var dc = (delivery === 'Pick & Drop' && !freeDel) ? (Number($('charge').value) || 0) : 0;
-    $('total').textContent = money(t + dc);
-    $('totalNote').textContent = dc ? 'Items ' + money(t) + ' + delivery ' + money(dc) : '';
+    return { items: t, dc: dc, payable: t + dc };
+  }
+  function payActive() { return payOpen && mode === 'Pick & Drop COD' && !editing; }
+  function recalc() {
+    var p = parts();
+    var paid = payActive() ? (Number($('payAmt').value) || 0) : 0;
+    $('total').textContent = money(p.payable);
+    $('totalNote').textContent = p.dc ? 'Items ' + money(p.items) + ' + delivery ' + money(p.dc) : '';
+    show($('balBox'), paid > 0);
+    $('balAmt').textContent = money(Math.max(0, p.payable - paid));
+  }
+  function updatePayBox() {
+    var ok = mode === 'Pick & Drop COD' && !editing;
+    show($('boxPay'), ok);
+    if (!ok) { payOpen = false; show($('payFields'), false); $('payToggle').classList.remove('on'); }
+    recalc();
+  }
+  function miniChips(vals, cb) {
+    var box = document.createElement('div'); box.className = 'chips'; box.style.marginBottom = '8px';
+    vals.forEach(function (v) {
+      var c = document.createElement('div'); c.className = 'chip'; c.textContent = v;
+      c.onclick = function () { Array.prototype.forEach.call(box.children, function (x) { x.classList.remove('on'); }); c.classList.add('on'); cb(v); };
+      box.appendChild(c);
+    });
+    return box;
+  }
+  function payPanel(c, o, payable) {
+    if (c.querySelector('.paypanel')) return;
+    var s2 = { type: '', via: '' }, id = uid();
+    var box = document.createElement('div'); box.className = 'paypanel'; box.style.marginTop = '10px';
+    var lb = function (t) { var l = document.createElement('small'); l.style.display = 'block'; l.style.margin = '6px 0 4px'; l.textContent = t; return l; };
+    var amt = document.createElement('input'); amt.type = 'number'; amt.inputMode = 'decimal'; amt.min = '0'; amt.placeholder = 'Amount received, Rs';
+    var txn = document.createElement('input'); txn.type = 'text'; txn.placeholder = 'Transaction ID (optional)'; txn.style.marginTop = '8px';
+    var msg = document.createElement('div'); msg.className = 'msg err hidden';
+    var sv = document.createElement('button'); sv.className = 'btn primary'; sv.type = 'button'; sv.textContent = 'Save payment'; sv.style.marginTop = '10px';
+    function bad(m) { msg.textContent = m; show(msg, true); }
+    sv.onclick = function () {
+      var a = Number(amt.value) || 0;
+      if (!(a > 0)) return bad('Please enter the amount received.');
+      if (!s2.type) return bad('Please choose the type of payment.');
+      if (!s2.via) return bad('Please choose how the customer paid.');
+      show(msg, false); sv.disabled = true;
+      google.script.run.withSuccessHandler(function (r) {
+        sv.disabled = false;
+        if (!r.ok) return bad(r.error);
+        alert('Payment saved (' + r.payId + ').\nBalance Pick & Drop collects: ' + money(r.balance));
+        loadOrders();
+      }).withFailureHandler(function () { sv.disabled = false; bad('No connection. Press Save payment again.'); })
+        .addPayment(pin, { requestId: id, orderNo: o.orderNo, amount: a, via: s2.via, type: s2.type, txn: txn.value });
+    };
+    box.appendChild(lb('Type of payment')); box.appendChild(miniChips(PAY_TYPES, function (v) { s2.type = v; }));
+    box.appendChild(amt); box.appendChild(lb('Paid via')); box.appendChild(miniChips(PAY_VIA, function (v) { s2.via = v; }));
+    box.appendChild(txn); box.appendChild(msg); box.appendChild(sv);
+    c.appendChild(box);
   }
 
   function resetForm() {
     source = ''; mode = ''; delivery = ''; requestId = uid(); editing = null; freeDel = false; $('freeChip').classList.remove('on'); show($('editBar'), false);
     $('customer').value = ''; $('txn').value = ''; $('charge').value = ''; $('note').value = '';
     $('date').value = cfg.today;
+    payOpen = false; payType = ''; payVia = ''; $('payAmt').value = ''; $('payTxn').value = ''; show($('payFields'), false); $('payToggle').classList.remove('on');
+    chips('payType', PAY_TYPES, function (v) { payType = v; });
+    chips('payVia', PAY_VIA, function (v) { payVia = v; });
     $('items').innerHTML = ''; addItem(); recalc();
     chips('sourceChips', cfg.sources, function (v) { source = v; });
-    chipsSel('modeChips', cfg.modes, 'Pick & Drop COD', function (v) { mode = v; });
+    chipsSel('modeChips', cfg.modes, 'Pick & Drop COD', function (v) { mode = v; updatePayBox(); });
     chipsSel('delChips', ['Pick & Drop', 'Ride app', 'Customer pickup', 'Other'], 'Pick & Drop', function (v) {
       delivery = v; show($('boxPD'), v === 'Pick & Drop'); recalc(); if (v === 'Ride app') Array.prototype.forEach.call($('modeChips').children, function (c) { if (c.textContent === 'Fonepay') c.click(); });
     });
@@ -337,7 +406,8 @@
     });
     return { requestId: requestId, customer: $('customer').value, source: source, mode: mode, items: items,
              txn: $('txn').value, charge: $('charge').value, date: $('date').value, note: $('note').value,
-             phone: $('phone').value, address: $('address').value, delivery: delivery, free: freeDel ? 'Yes' : '', editOrderNo: editing || '' };
+             phone: $('phone').value, address: $('address').value, delivery: delivery, free: freeDel ? 'Yes' : '', editOrderNo: editing || '',
+             pay: (payActive() && Number($('payAmt').value) > 0) ? { amount: $('payAmt').value, via: payVia, type: payType, txn: $('payTxn').value } : null };
   }
 
   function err(msg) { $('formErr').textContent = msg; show($('formErr'), true); window.scrollTo(0, document.body.scrollHeight); }
@@ -355,13 +425,21 @@
     if (!o.delivery) return err('Please choose how it will be delivered.');
     if (o.delivery !== 'Customer pickup' && (!o.phone.trim() || !o.address.trim())) return err('Please enter the customer phone and address.');
     if (!o.date) return err('Please choose the order date.');
+    if (payActive() && (Number($('payAmt').value) > 0 || payType || payVia)) {
+      var pa = Number($('payAmt').value) || 0, pp = parts();
+      if (!(pa > 0)) return err('Please enter the amount received in advance.');
+      if (!payType) return err('Please choose the type of advance payment.');
+      if (!payVia) return err('Please choose how the customer paid (Fonepay, Bank or Cash).');
+      if (pa > pp.payable) return err('The amount received is more than the order total (' + money(pp.payable) + ').');
+      if (payType === 'Delivery charge only' && pa > pp.dc) return err('Delivery charge payment cannot be more than the delivery charge (' + money(pp.dc) + ').');
+    }
     show($('formErr'), false); show($('busy'), true); $('saveBtn').disabled = true;
     google.script.run
       .withSuccessHandler(function (r) {
         show($('busy'), false); $('saveBtn').disabled = false;
         if (!r.ok) return err(r.error);
         $('doneNo').textContent = r.orderNo;
-        $('doneTotal').textContent = r.count + (r.count > 1 ? ' items · ' : ' item · ') + money(r.total);
+        $('doneTotal').textContent = r.count + (r.count > 1 ? ' items · ' : ' item · ') + money(r.total) + (r.paid > 0 ? ' · paid ' + money(r.paid) + ' · balance ' + money(r.balance) : '');
         show($('formBody'), false); show($('savebar'), false); show($('doneBox'), true); loadStock();
         window.scrollTo(0, 0);
       })
@@ -381,6 +459,11 @@
     c.appendChild(line('Pack: ' + o.items.join(', ')));
     c.appendChild(line('Delivery: ' + (o.delivery || '-') + ' · ' + o.mode));
     c.appendChild(line('Items ' + money(o.total) + (o.charge ? (o.free ? ' · free delivery (Bellaz pays ' + money(o.charge) + ')' : ' + delivery ' + money(o.charge) + ' = collect ' + money(o.total + o.charge)) : '')));
+    var payable = o.total + ((o.charge && !o.free) ? o.charge : 0);
+    if (o.paid > 0) {
+      var pl = line('Paid in advance ' + money(o.paid) + ' → balance Pick & Drop collects ' + money(Math.max(0, payable - o.paid)));
+      pl.style.fontWeight = 'bold'; pl.style.color = '#1f7a4d'; c.appendChild(pl);
+    }
     var st = document.createElement('div'); st.className = 'st';
     STATUSES.forEach(function (s) {
       var b = document.createElement('div'); b.className = 'chip' + (o.status === s ? ' on' : ''); b.textContent = s;
@@ -395,6 +478,11 @@
     var eb = document.createElement('div'); eb.className = 'chip'; eb.textContent = 'Edit'; eb.style.fontWeight = 'bold';
     eb.onclick = function () { startEdit(o.orderNo); };
     st.appendChild(eb);
+    if (o.mode === 'Pick & Drop COD' && o.status !== 'Returned' && payable - (o.paid || 0) > 0) {
+      var pb = document.createElement('div'); pb.className = 'chip'; pb.textContent = 'Add payment'; pb.style.fontWeight = 'bold';
+      pb.onclick = function () { payPanel(c, o, payable); };
+      st.appendChild(pb);
+    }
     c.appendChild(st); return c;
   }
   function loadOrders() {
@@ -446,7 +534,7 @@
       pickChip('sourceChips', o.source); pickChip('delChips', o.delivery); pickChip('modeChips', o.mode);
       $('charge').value = o.charge; if (o.free === 'Yes') $('freeChip').click();
       $('items').innerHTML = ''; o.items.forEach(function (it) { addItem(it); }); recalc();
-      editing = orderNo; $('editNo').textContent = orderNo; show($('editBar'), true); window.scrollTo(0, 0);
+      editing = orderNo; updatePayBox(); $('editNo').textContent = orderNo + (o.paid > 0 ? ' · customer already paid ' + money(o.paid) + ' in advance' : ''); show($('editBar'), true); window.scrollTo(0, 0);
     }).withFailureHandler(function () { alert('No connection. Try again.'); }).getOrderForEdit(pin, orderNo);
   }
   $('editCancel').onclick = function () { resetForm(); };
@@ -587,7 +675,7 @@
     google.script.run.withSuccessHandler(function (r) {
       if (!r.ok) { alert(r.error); return; }
       var o = ret.order = r.order; ret.id = uid(); ret.reason = ''; ret.via = ''; ret.stock = 'Yes'; retErr('');
-      $('retInfo').textContent = o.orderNo + ' · ' + o.customer + ' · ' + o.mode + ' · ' + (o.delivery || '-');
+      $('retInfo').textContent = o.orderNo + ' · ' + o.customer + ' · ' + o.mode + ' · ' + (o.delivery || '-') + (o.paid > 0 ? ' · ADVANCE PAID TO BELLAZ: ' + money(o.paid) : '');
       var box = $('retLines'); box.innerHTML = '';
       o.lines.forEach(function (l) {
         var d = document.createElement('div'); d.className = 'item';
@@ -645,6 +733,8 @@
   $('logout').onclick = function () { store('bw_pin', null); location.reload(); };
   $('addItem').onclick = function () { addItem(); };
   $('charge').oninput = recalc;
+  $('payAmt').oninput = recalc;
+  $('payToggle').onclick = function () { payOpen = !payOpen; this.classList.toggle('on', payOpen); show($('payFields'), payOpen); recalc(); };
   $('freeChip').onclick = function () { freeDel = !freeDel; this.classList.toggle('on', freeDel); recalc(); };
   $('saveBtn').onclick = save;
   $('newBtn').onclick = resetForm;
