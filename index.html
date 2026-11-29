@@ -302,7 +302,7 @@
     var rm = document.createElement('button'); rm.className = 'rm'; rm.type = 'button'; rm.textContent = 'Remove item';
     rm.onclick = function () {
       if ($('items').children.length > 1) { wrap.remove(); }
-      else { sel.value = ''; wrap.dataset.code = ''; av.textContent = ''; q.value = '1'; a.value = ''; }
+      else { sel.value = ''; wrap.dataset.code = ''; av.textContent = ''; q.value = '1'; a.value = ''; upd(); }
       recalc();
     };
     var pick = document.createElement('div'); pick.className = 'pick';
@@ -331,22 +331,24 @@
     pick.appendChild(sel); pick.appendChild(av); pick.appendChild(sug);
     var row = document.createElement('div'); row.className = 'row';
     var d1 = document.createElement('div'), d2 = document.createElement('div');
-    d1.innerHTML = '<small>Quantity</small>'; d2.innerHTML = '<small>Amount, Rs</small>';
+    d1.innerHTML = '<small>Quantity</small>'; d2.innerHTML = '<small>Price each, Rs</small>';
     var q = document.createElement('input'); q.type = 'number'; q.inputMode = 'numeric'; q.min = '1'; q.value = '1'; q.className = 'qty';
     var a = document.createElement('input'); a.type = 'number'; a.inputMode = 'decimal'; a.min = '0'; a.placeholder = '0'; a.className = 'amt';
-    a.oninput = recalc;
+    var lt = document.createElement('small'); lt.style.cssText = 'display:block;text-align:right;margin-top:6px;font-weight:bold;color:#5B2A4E';
+    function upd() { var n = Number(q.value) || 0, pr = Number(a.value) || 0; lt.textContent = (n > 1 && pr > 0) ? n + ' × ' + money(pr) + ' = ' + money(n * pr) : ''; }
+    a.oninput = function () { upd(); recalc(); }; q.oninput = function () { upd(); recalc(); };
     d1.appendChild(q); d2.appendChild(a); row.appendChild(d1); row.appendChild(d2);
-    wrap.appendChild(rm); wrap.appendChild(pick); wrap.appendChild(row);
+    wrap.appendChild(rm); wrap.appendChild(pick); wrap.appendChild(row); wrap.appendChild(lt);
     if (pre) {
       var it0 = cfg.items.filter(function (x) { return x.code === pre.code; })[0];
-      sel.value = pre.code + (it0 && it0.name ? ' – ' + it0.name : ''); wrap.dataset.code = pre.code; q.value = pre.qty; a.value = pre.amount;
+      sel.value = pre.code + (it0 && it0.name ? ' – ' + it0.name : ''); wrap.dataset.code = pre.code; q.value = pre.qty; a.value = pre.qty ? Math.round(pre.amount / pre.qty * 100) / 100 : pre.amount; upd();
     }
     $('items').appendChild(wrap);
   }
 
   function parts() {
     var t = 0;
-    Array.prototype.forEach.call(document.querySelectorAll('.amt'), function (a) { t += Number(a.value) || 0; });
+    Array.prototype.forEach.call($('items').children, function (w) { t += (Number(w.querySelector('.qty').value) || 0) * (Number(w.querySelector('.amt').value) || 0); });
     var dc = (delivery === 'Pick & Drop' && !freeDel) ? (Number($('charge').value) || 0) : 0;
     return { items: t, dc: dc, payable: t + dc };
   }
@@ -423,7 +425,7 @@
   function collect() {
     var items = [];
     Array.prototype.forEach.call($('items').children, function (w) {
-      items.push({ code: w.dataset.code || '', qty: w.querySelector('.qty').value, amount: w.querySelector('.amt').value });
+      items.push({ code: w.dataset.code || '', qty: w.querySelector('.qty').value, amount: String(Math.round((Number(w.querySelector('.qty').value) || 0) * (Number(w.querySelector('.amt').value) || 0) * 100) / 100) });
     });
     return { requestId: requestId, customer: $('customer').value, source: source, mode: mode, items: items,
              txn: $('txn').value, charge: $('charge').value, date: $('date').value, note: $('note').value,
