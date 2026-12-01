@@ -84,6 +84,17 @@
   #savebar { padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) !important; box-shadow:0 -1px 6px rgba(0,0,0,.08); border-top:none; }
   .tabs div { font-size:12.5px; padding:11px 2px; }
   .msg { padding:10px 12px; margin-top:10px; font-size:14px; }
+
+  #syncBar { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff3cd; color:#664d03; padding:8px 12px; font-size:13.5px; font-weight:600; }
+  #syncBar.bad { background:#fde7e5; color:#b3261e; }
+  #syncBar.hidden { display:none !important; }
+  #syncBar .sbtns { display:flex; align-items:center; gap:14px; }
+  #syncBar a { text-decoration:underline; cursor:pointer; font-weight:normal; }
+  #syncBar button { background:#5B2A4E; color:#fff; border:none; border-radius:8px; padding:7px 14px; font-size:13.5px; font-weight:bold; width:auto; }
+  #syncBar button:disabled { opacity:.5; }
+  #toast { position:fixed; left:12px; right:12px; bottom:84px; background:#222; color:#fff; padding:10px 12px; border-radius:8px; font-size:14px; text-align:center; z-index:30; }
+  .qrow { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .qrow .chip { padding:7px 12px; font-size:13px; }
 </style>
 </head>
 <body>
@@ -94,6 +105,7 @@
 </header>
 
 <div class="tabs hidden" id="tabs"><div id="tabNew" class="on">New order</div><div id="tabOrders">Orders</div><div id="tabStock">Stock</div><div id="tabReturn">Return</div><div id="tabExchange">Exchange</div></div>
+<div id="syncBar" class="hidden"><span id="syncTxt"></span><span class="sbtns"><a id="syncView">View</a><button id="syncBtn" type="button">Upload</button></span></div>
 
 <!-- LOGIN -->
 <main id="loginView" class="center">
@@ -108,7 +120,7 @@
 <!-- ORDER FORM -->
 <main id="formView" class="hidden">
   <div id="doneBox" class="msg ok hidden">
-    Order saved ✔
+    Saved on this phone ✔
     <b id="doneNo"></b>
     <span id="doneTotal"></span>
     <button id="newBtn" class="btn ghost" style="background:#fff">Enter another order</button>
@@ -168,6 +180,13 @@
   </div>
 </main>
 
+<main id="queueView" class="hidden">
+  <label>Waiting to upload</label><div id="qList"></div>
+  <button id="qUpload" class="btn primary" type="button" style="margin-top:12px">Upload all to Google Sheet</button>
+  <label style="display:flex;align-items:center;gap:8px;font-weight:normal;margin-top:14px"><input id="autoUp" type="checkbox" style="width:auto;padding:0"> Upload automatically after each save</label>
+  <label style="margin-top:18px">Recently uploaded</label><div id="qDone"></div>
+</main>
+
 <main id="ordersView" class="hidden"><label for="ordDate">Orders for date</label><input id="ordDate" type="date"><div id="ordList"></div></main>
 
 <main id="stockView" class="hidden"><label for="stockQ">Search stock</label><input id="stockQ" type="text" placeholder="Type product name or code…" autocomplete="off"><div id="stockList"></div></main>
@@ -190,7 +209,7 @@
     <div id="retErr" class="msg err hidden"></div>
     <button id="retSave" class="btn primary" type="button" style="margin-top:12px">Save Return</button>
   </div>
-  <div id="retDone" class="msg ok hidden">Return saved ✔<b id="retDoneTxt"></b>The item is added to stock when you mark the parcel as received below.</div>
+  <div id="retDone" class="msg ok hidden">Return saved on this phone ✔<b id="retDoneTxt"></b>Tap Upload to send it to Google Sheet. When the parcel arrives, mark it received below.</div>
   <label style="margin-top:24px">Waiting for the returned parcel</label>
   <div id="retOpen"></div>
 </main>
@@ -211,12 +230,13 @@
     <div id="exErr" class="msg err hidden"></div>
     <button id="exSave" class="btn primary" type="button" style="margin-top:12px">Save Exchange</button>
   </div>
-  <div id="exDone" class="msg ok hidden">Exchange saved ✔<b id="exDoneTxt"></b>The old item is now waiting to be received.</div>
+  <div id="exDone" class="msg ok hidden">Exchange saved on this phone ✔<b id="exDoneTxt"></b>Tap Upload to send it to Google Sheet.</div>
   <label style="margin-top:24px">Waiting for the old item</label>
   <div id="exOpen"></div>
 </main>
 
 <div id="savebar" class="hidden"><div class="inner"><button id="saveBtn" class="btn primary">Save Order</button></div></div>
+<div id="toast" class="hidden"></div>
 <div id="busy" class="overlay hidden">Saving… please wait</div>
 
 <script>
@@ -263,7 +283,119 @@
   function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
   function load(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 
+  // ---------- phone storage + upload queue ----------
+  function jget(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function getQ() { return jget('bw_queue', []); }
+  function setQ(q) { jset('bw_queue', q); renderBar(); }
+  var syncing = false, toastT = null;
+  function toast(t) { var el = $('toast'); el.textContent = t; show(el, true); clearTimeout(toastT); toastT = setTimeout(function () { show(el, false); }, 4000); }
+  function todayLocal() { var d = new Date(), m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
+  function enqueue(fn, data, label) {
+    var q = getQ(); q.push({ id: uid(), fn: fn, data: data, label: label, t: Date.now(), status: 'waiting', error: '' }); setQ(q);
+    if (load('bw_auto') === '1') syncNow();
+  }
+  function pendingQty(code) {
+    var n = 0;
+    getQ().forEach(function (x) {
+      if (x.status !== 'waiting') return;
+      if (x.fn === 'saveOrder' && !x.data.editOrderNo) x.data.items.forEach(function (i) { if (i.code === code) n += Number(i.qty) || 0; });
+      if (x.fn === 'saveExchange' && x.data.newCode === code) n += Number(x.data.newQty) || 0;
+    });
+    return n;
+  }
+  function effBal(it) { return it.bal - pendingQty(it.code); }
+  function renderBar() {
+    var q = getQ(), w = q.filter(function (x) { return x.status === 'waiting'; }).length, f = q.length - w, bar = $('syncBar');
+    show(bar, !!cfg && q.length > 0);
+    bar.classList.toggle('bad', f > 0);
+    var t = syncing ? 'Uploading… please wait' : (w ? w + (w > 1 ? ' entries' : ' entry') + ' waiting to upload' : '') + (f ? (w ? ' · ' : '') + f + ' failed' : '');
+    $('syncTxt').textContent = t;
+    $('syncBtn').disabled = syncing || w === 0;
+    if (!$('queueView').classList.contains('hidden')) renderQueue();
+  }
+  function addDone(label, ref) { var d = jget('bw_done', []); d.unshift({ label: label, ref: ref, t: Date.now() }); jset('bw_done', d.slice(0, 30)); }
+  function syncNow() {
+    if (syncing) return;
+    var todo = getQ().filter(function (x) { return x.status === 'waiting'; });
+    if (!todo.length) return;
+    syncing = true; renderBar();
+    var batch = todo.slice(0, 6);
+    google.script.run.withSuccessHandler(function (r) {
+      syncing = false;
+      if (!r.ok) { renderBar(); toast(r.error || 'Upload failed.'); return; }
+      var q = getQ(), okN = 0, badN = 0;
+      r.results.forEach(function (x) {
+        var it = q.filter(function (i) { return i.id === x.id; })[0];
+        if (!it) return;
+        if (x.r && x.r.ok) { okN++; addDone(it.label, x.r.orderNo || x.r.retId || x.r.exId || x.r.payId || 'OK'); q = q.filter(function (i) { return i.id !== x.id; }); }
+        else { badN++; it.status = 'failed'; it.error = (x.r && x.r.error) || 'Unknown error'; }
+      });
+      setQ(q);
+      if (q.some(function (x) { return x.status === 'waiting'; }) && okN + badN > 0) { syncNow(); return; }
+      loadStock();
+      if (!$('ordersView').classList.contains('hidden')) loadOrders();
+      var left = q.filter(function (x) { return x.status === 'failed'; }).length;
+      toast(left ? 'Upload finished. ' + left + ' entry could not be saved – tap View.' : 'Uploaded to Google Sheet ✔');
+    }).withFailureHandler(function () {
+      syncing = false; renderBar(); toast('No connection. Your entries are safe on this phone – try again later.');
+    }).syncBatch(pin, batch.map(function (x) { return { id: x.id, fn: x.fn, data: x.data }; }));
+  }
+  function qBtn(box, text, fn) { var b = document.createElement('div'); b.className = 'chip'; b.textContent = text; b.onclick = fn; box.appendChild(b); }
+  function renderQueue() {
+    var box = $('qList'), q = getQ(); box.innerHTML = '';
+    if (!q.length) box.innerHTML = '<p>Nothing waiting. Everything is uploaded.</p>';
+    q.forEach(function (x) {
+      var c = document.createElement('div'); c.className = 'card';
+      var h = document.createElement('h3'); h.textContent = x.label; c.appendChild(h);
+      var st = line(x.status === 'failed' ? 'Could not upload: ' + x.error : 'Waiting to upload'); st.style.color = x.status === 'failed' ? '#b3261e' : '#8a6d00'; c.appendChild(st);
+      var row = document.createElement('div'); row.className = 'qrow';
+      if (x.status === 'failed') {
+        qBtn(row, 'Retry', function () { var q2 = getQ(); q2.forEach(function (i) { if (i.id === x.id) { i.status = 'waiting'; i.error = ''; } }); setQ(q2); });
+        if (x.fn === 'saveOrder' && !x.data.editOrderNo) qBtn(row, 'Fix order', function () { fixOrder(x); });
+      }
+      qBtn(row, 'Delete', function () { if (confirm('Delete this entry from the phone? It will NOT be saved to Google Sheet.')) setQ(getQ().filter(function (i) { return i.id !== x.id; })); });
+      c.appendChild(row); box.appendChild(c);
+    });
+    var d = $('qDone'); d.innerHTML = '';
+    var dl = jget('bw_done', []);
+    if (!dl.length) d.innerHTML = '<p class="hint">No uploads yet.</p>';
+    dl.forEach(function (x) { d.appendChild(line(x.ref + ' · ' + x.label)); });
+  }
+  function showQueue() {
+    Object.keys(VIEWS).forEach(function (k) { $(VIEWS[k][0]).classList.remove('on'); show($(VIEWS[k][1]), false); });
+    show($('savebar'), false); show($('queueView'), true); $('autoUp').checked = load('bw_auto') === '1'; renderQueue();
+  }
+  function fixOrder(x) {
+    setQ(getQ().filter(function (i) { return i.id !== x.id; }));
+    var o = x.data; resetForm(); tab('new');
+    $('customer').value = o.customer; $('phone').value = o.phone; $('address').value = o.address;
+    $('txn').value = o.txn; $('charge').value = o.charge; $('date').value = o.date; $('note').value = o.note;
+    var pickChip = function (id, v) { Array.prototype.forEach.call($(id).children, function (c) { if (c.dataset.v === v) c.click(); }); };
+    pickChip('sourceChips', o.source); pickChip('delChips', o.delivery); pickChip('modeChips', o.mode);
+    $('charge').value = o.charge; if (o.free === 'Yes') $('freeChip').click();
+    $('items').innerHTML = ''; o.items.forEach(function (it) { addItem(it); });
+    if (o.pay) { $('payToggle').click(); $('payAmt').value = o.pay.amount; pickChip('payVia', o.pay.via); }
+    recalc(); window.scrollTo(0, 0);
+  }
+
+  function enterApp(p, name, config) {
+    pin = p; cfg = config; store('bw_pin', p); jset('bw_cfg', { name: name, config: config });
+    $('who').textContent = 'Signed in: ' + name;
+    show($('logout'), true); show($('tabs'), true); show($('loginView'), false);
+    show($('formView'), true); show($('savebar'), true);
+    resetForm(); renderBar();
+  }
   function doLogin(p, auto) {
+    var cached = auto ? jget('bw_cfg', null) : null;
+    if (cached && cached.config) {            // open instantly from the phone, check the PIN in the background
+      enterApp(p, cached.name, cached.config);
+      google.script.run.withSuccessHandler(function (r) {
+        if (!r.ok) { store('bw_pin', null); store('bw_cfg', null); location.reload(); return; }
+        cfg = r.config; jset('bw_cfg', { name: r.name, config: r.config }); $('who').textContent = 'Signed in: ' + r.name;
+      }).login(p);
+      return;
+    }
     $('loginBtn').disabled = true;
     google.script.run
       .withSuccessHandler(function (r) {
@@ -272,11 +404,7 @@
           if (auto) { store('bw_pin', null); show($('loginView'), true); return; }
           $('loginErr').textContent = r.error; show($('loginErr'), true); return;
         }
-        pin = p; cfg = r.config; store('bw_pin', p);
-        $('who').textContent = 'Signed in: ' + r.name;
-        show($('logout'), true); show($('tabs'), true); show($('loginView'), false);
-        show($('formView'), true); show($('savebar'), true);
-        resetForm();
+        enterApp(p, r.name, r.config);
       })
       .withFailureHandler(function () {
         $('loginBtn').disabled = false; show($('loginView'), true);
@@ -315,9 +443,9 @@
       m.forEach(function (it) {
         var lab = it.code + (it.name ? ' – ' + it.name : '');
         var d = document.createElement('div');
-        d.textContent = lab + (it.bal > 0 ? '  ·  ' + it.bal + ' in stock' : '  ·  out of stock');
-        if (it.bal <= 0) d.style.color = '#b3261e';
-        else d.onclick = function () { sel.value = lab; wrap.dataset.code = it.code; av.textContent = 'In stock: ' + it.bal; show(sug, false); };
+        d.textContent = lab + (effBal(it) > 0 ? '  ·  ' + effBal(it) + ' in stock' : '  ·  out of stock');
+        if (effBal(it) <= 0) d.style.color = '#b3261e';
+        else d.onclick = function () { sel.value = lab; wrap.dataset.code = it.code; av.textContent = 'In stock: ' + effBal(it); show(sug, false); };
         sug.appendChild(d);
       });
       show(sug, m.length > 0);
@@ -325,7 +453,7 @@
     sel.oninput = function () {
       var t = sel.value.trim().toLowerCase();
       var ex = cfg.items.filter(function (it) { return it.code.toLowerCase() === t; })[0];
-      wrap.dataset.code = ex ? ex.code : ''; av.textContent = ex ? 'In stock: ' + ex.bal : ''; showSug();
+      wrap.dataset.code = ex ? ex.code : ''; av.textContent = ex ? 'In stock: ' + effBal(ex) : ''; showSug();
     };
     sel.onfocus = showSug;
     pick.appendChild(sel); pick.appendChild(av); pick.appendChild(sug);
@@ -389,14 +517,9 @@
       var a = Number(amt.value) || 0;
       if (!(a > 0)) return bad('Please enter the amount received.');
       if (!via) return bad('Please choose how the customer paid.');
-      show(msg, false); sv.disabled = true;
-      google.script.run.withSuccessHandler(function (r) {
-        sv.disabled = false;
-        if (!r.ok) return bad(r.error);
-        alert('Payment saved (' + r.payId + ').\nBalance Pick & Drop collects: ' + money(r.balance));
-        loadOrders();
-      }).withFailureHandler(function () { sv.disabled = false; bad('No connection. Press Save payment again.'); })
-        .addPayment(pin, { requestId: id, orderNo: o.orderNo, amount: a, via: via, type: 'Advance payment', txn: '' });
+      show(msg, false);
+      enqueue('addPayment', { requestId: id, orderNo: o.orderNo, amount: a, via: via, type: 'Advance payment', txn: '' }, 'Payment · ' + o.orderNo + ' · ' + money(a));
+      alert('Payment saved on this phone. Tap Upload to send it to Google Sheet.'); loadOrders();
     };
     var vb = miniChips(PAY_VIA, function (v) { via = v; }); vb.className = 'chips seg';
     Array.prototype.forEach.call(vb.children, function (x) { if (SHORT[x.textContent]) x.textContent = SHORT[x.textContent]; });
@@ -407,7 +530,7 @@
   function resetForm() {
     source = ''; mode = ''; delivery = ''; requestId = uid(); editing = null; freeDel = false; $('freeChip').classList.remove('on'); show($('editBar'), false);
     $('customer').value = ''; $('txn').value = ''; $('charge').value = ''; $('note').value = '';
-    $('date').value = cfg.today;
+    $('date').value = todayLocal();
     payOpen = false; payVia = ''; $('payAmt').value = ''; show($('payFields'), false); $('payToggle').classList.remove('on');
     chips('payVia', PAY_VIA, function (v) { payVia = v; });
     $('items').innerHTML = ''; addItem(); recalc();
@@ -454,21 +577,13 @@
       if (!payVia) return err('Please choose how the customer paid the advance (Fonepay, Bank or Cash).');
       if (pa > pp.payable) return err('The advance is more than the order total (' + money(pp.payable) + ').');
     }
-    show($('formErr'), false); show($('busy'), true); $('saveBtn').disabled = true;
-    google.script.run
-      .withSuccessHandler(function (r) {
-        show($('busy'), false); $('saveBtn').disabled = false;
-        if (!r.ok) return err(r.error);
-        $('doneNo').textContent = r.orderNo;
-        $('doneTotal').textContent = r.count + (r.count > 1 ? ' items · ' : ' item · ') + money(r.total) + (r.paid > 0 ? ' · paid ' + money(r.paid) + ' · balance ' + money(r.balance) : '');
-        show($('formBody'), false); show($('savebar'), false); show($('doneBox'), true); loadStock();
-        window.scrollTo(0, 0);
-      })
-      .withFailureHandler(function () {
-        show($('busy'), false); $('saveBtn').disabled = false;
-        err('Could not reach the server. Your entry is still on screen – check the internet and press Save again.');
-      })
-      .saveOrder(pin, o);
+    show($('formErr'), false);
+    var pp2 = parts(), paidNow = o.pay ? Number(o.pay.amount) : 0;
+    enqueue('saveOrder', o, (editing ? 'Edit ' + editing : 'Order') + ' · ' + o.customer + ' · ' + money(pp2.payable));
+    $('doneNo').textContent = 'Not uploaded yet';
+    $('doneTotal').textContent = o.items.length + (o.items.length > 1 ? ' items · ' : ' item · ') + money(pp2.payable) + (paidNow > 0 ? ' · advance ' + money(paidNow) + ' · balance ' + money(pp2.payable - paidNow) : '');
+    show($('formBody'), false); show($('savebar'), false); show($('doneBox'), true);
+    window.scrollTo(0, 0);
   }
 
   var STATUSES = ['Pending', 'Packed', 'Dispatched', 'Delivered'];
@@ -485,42 +600,62 @@
       var pl = line('Paid in advance ' + money(o.paid) + ' → balance Pick & Drop collects ' + money(Math.max(0, payable - o.paid)));
       pl.style.fontWeight = 'bold'; pl.style.color = '#1f7a4d'; c.appendChild(pl);
     }
+    var pend = 0; getQ().forEach(function (x) { if (x.fn === 'addPayment' && x.data.orderNo === o.orderNo) pend += Number(x.data.amount) || 0; });
+    if (pend > 0) { var pq = line('+ ' + money(pend) + ' advance waiting to upload'); pq.style.color = '#8a6d00'; pq.style.fontWeight = 'bold'; c.appendChild(pq); }
     var st = document.createElement('div'); st.className = 'st';
     STATUSES.forEach(function (s) {
       var b = document.createElement('div'); b.className = 'chip' + (o.status === s ? ' on' : ''); b.textContent = s;
       b.onclick = function () {
-        google.script.run.withSuccessHandler(function (r) {
-          if (!r.ok) return alert(r.error);
-          Array.prototype.forEach.call(st.children, function (x) { x.classList.remove('on'); }); b.classList.add('on');
-        }).withFailureHandler(function () { alert('No connection. Try again.'); }).setStatus(pin, o.orderNo, s);
+        var prevOn = Array.prototype.filter.call(st.children, function (x) { return x.classList.contains('on'); })[0];
+        Array.prototype.forEach.call(st.children, function (x) { x.classList.remove('on'); }); b.classList.add('on');
+        var undo = function (m) { b.classList.remove('on'); if (prevOn) prevOn.classList.add('on'); alert(m); };
+        google.script.run.withSuccessHandler(function (r) { if (!r.ok) undo(r.error); })
+          .withFailureHandler(function () { undo('No connection. Status was not changed.'); }).setStatus(pin, o.orderNo, s);
       };
       st.appendChild(b);
     });
     var eb = document.createElement('div'); eb.className = 'chip'; eb.textContent = 'Edit'; eb.style.fontWeight = 'bold';
     eb.onclick = function () { startEdit(o.orderNo); };
     st.appendChild(eb);
-    if (o.mode === 'Pick & Drop COD' && o.status !== 'Returned' && payable - (o.paid || 0) > 0) {
+    if (o.mode === 'Pick & Drop COD' && o.status !== 'Returned' && payable - (o.paid || 0) - pend > 0) {
       var pb = document.createElement('div'); pb.className = 'chip'; pb.textContent = 'Add payment'; pb.style.fontWeight = 'bold';
       pb.onclick = function () { payPanel(c, o, payable); };
       st.appendChild(pb);
     }
     c.appendChild(st); return c;
   }
+  function drawOrders(box, orders, date, note) {
+    box.innerHTML = '';
+    getQ().forEach(function (x) {
+      if (x.fn !== 'saveOrder' || x.data.editOrderNo || x.data.date !== date) return;
+      var c = document.createElement('div'); c.className = 'card'; c.style.background = '#fffbea'; c.style.borderColor = '#e0b100';
+      var hd = document.createElement('h3'); hd.textContent = 'Not uploaded yet · ' + x.data.customer; c.appendChild(hd);
+      c.appendChild(line('Pack: ' + x.data.items.map(function (i) { return i.qty + ' × ' + i.code; }).join(', ')));
+      c.appendChild(line(x.label)); box.appendChild(c);
+    });
+    orders.forEach(function (o) { box.appendChild(card(o)); });
+    if (!box.children.length) box.innerHTML = '<p>No orders on this date.</p>';
+    if (note) { var n = document.createElement('p'); n.className = 'hint'; n.textContent = note; box.appendChild(n); }
+  }
   function loadOrders() {
-    var box = $('ordList'); box.innerHTML = '<p>Loading…</p>';
+    var box = $('ordList'), date = $('ordDate').value, cache = jget('bw_ordc', {});
+    if (cache[date]) drawOrders(box, cache[date], date, 'Updating…'); else box.innerHTML = '<p>Loading…</p>';
     google.script.run.withSuccessHandler(function (r) {
-      box.innerHTML = '';
+      if ($('ordDate').value !== date) return;
       if (!r.ok) { box.textContent = r.error; return; }
-      if (!r.orders.length) { box.innerHTML = '<p>No orders on this date.</p>'; return; }
-      r.orders.forEach(function (o) { box.appendChild(card(o)); });
-    }).withFailureHandler(function () { box.textContent = 'No connection.'; }).getOrders(pin, $('ordDate').value);
+      var c2 = jget('bw_ordc', {}); c2[date] = r.orders; var ks = Object.keys(c2); if (ks.length > 7) delete c2[ks[0]]; jset('bw_ordc', c2);
+      drawOrders(box, r.orders, date);
+    }).withFailureHandler(function () {
+      if (cache[date]) drawOrders(box, cache[date], date, 'Offline – showing the last saved list.'); else box.textContent = 'No connection.';
+    }).getOrders(pin, date);
   }
   var VIEWS = { 'new': ['tabNew', 'formView'], 'orders': ['tabOrders', 'ordersView'], 'stock': ['tabStock', 'stockView'], 'ret': ['tabReturn', 'returnView'], 'ex': ['tabExchange', 'exchangeView'] };
   function tab(w) {
     Object.keys(VIEWS).forEach(function (k) { $(VIEWS[k][0]).classList.toggle('on', k === w); show($(VIEWS[k][1]), k === w); });
+    show($('queueView'), false);
     show($('savebar'), w === 'new' && !$('formBody').classList.contains('hidden'));
-    if (w === 'orders') { if (!$('ordDate').value) $('ordDate').value = cfg.today; loadOrders(); }
-    if (w === 'stock') loadStock();
+    if (w === 'orders') { if (!$('ordDate').value) $('ordDate').value = todayLocal(); loadOrders(); }
+    if (w === 'stock') { drawStock(); loadStock(); }
     if (w === 'ex') loadOpenEx();
     if (w === 'ret') loadOpenReturns();
   }
@@ -535,8 +670,8 @@
     cfg.items.filter(function (it) { return (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0; }).forEach(function (it) {
       var c = document.createElement('div'); c.className = 'card'; c.style.display = 'flex'; c.style.justifyContent = 'space-between';
       var a = document.createElement('span'); a.textContent = it.code + (it.name ? ' – ' + it.name : '');
-      var b = document.createElement('b'); b.textContent = it.bal <= 0 ? 'Out of stock' : it.bal + ' in stock';
-      b.style.color = it.bal <= 2 ? '#b3261e' : '#1f7a4d';
+      var b = document.createElement('b'); b.textContent = effBal(it) <= 0 ? 'Out of stock' : effBal(it) + ' in stock';
+      b.style.color = effBal(it) <= 2 ? '#b3261e' : '#1f7a4d';
       c.appendChild(a); c.appendChild(b); box.appendChild(c);
     });
   }
@@ -563,8 +698,9 @@
   var ex = { sel: null, id: '', newCode: '', paid: '' };
   function exErr(m) { $('exErr').textContent = m; show($('exErr'), !!m); }
   function loadOpenEx() {
-    var box = $('exOpen'); box.innerHTML = '';
-    google.script.run.withSuccessHandler(function (r) {
+    var box = $('exOpen');
+    var draw = function (r) {
+      box.innerHTML = '';
       if (!r.ok || !r.list.length) { box.innerHTML = '<p>No exchanges waiting for the old item.</p>'; return; }
       r.list.forEach(function (x) {
         var c = document.createElement('div'); c.className = 'card';
@@ -582,7 +718,9 @@
         });
         c.appendChild(st); box.appendChild(c);
       });
-    }).getOpenExchanges(pin);
+    };
+    var cl = jget('bw_openex', null); if (cl) draw({ ok: true, list: cl }); else box.innerHTML = '<p>Loading…</p>';
+    google.script.run.withSuccessHandler(function (r) { if (r.ok) jset('bw_openex', r.list); draw(r); }).getOpenExchanges(pin);
   }
   function pickOld(o, l) {
     ex.sel = { o: o, l: l }; ex.id = uid(); ex.newCode = ''; ex.paid = '';
@@ -598,8 +736,8 @@
       var m = cfg.items.filter(function (it) { return (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
       m.forEach(function (it) {
         var lab = it.code + (it.name ? ' – ' + it.name : '');
-        var d = document.createElement('div'); d.textContent = lab + (it.bal > 0 ? '  ·  ' + it.bal + ' in stock' : '  ·  out of stock');
-        if (it.bal <= 0) d.style.color = '#b3261e';
+        var d = document.createElement('div'); d.textContent = lab + (effBal(it) > 0 ? '  ·  ' + effBal(it) + ' in stock' : '  ·  out of stock');
+        if (effBal(it) <= 0) d.style.color = '#b3261e';
         else d.onclick = function () { inp.value = lab; ex.newCode = it.code; show(sg, false); };
         sg.appendChild(d);
       });
@@ -634,15 +772,12 @@
     if (!ex.sel) return;
     if (!ex.newCode) return exErr('Please choose the new item.');
     if ((Number($('exCust').value) || 0) > 0 && !ex.paid) return exErr('Please choose how the customer paid the delivery charge.');
-    exErr(''); show($('busy'), true); $('exSave').disabled = true;
-    google.script.run.withSuccessHandler(function (r) {
-      show($('busy'), false); $('exSave').disabled = false;
-      if (!r.ok) return exErr(r.error);
-      show($('exForm'), false); $('exOrders').innerHTML = ''; $('exQ').value = '';
-      $('exDoneTxt').textContent = r.exId; show($('exDone'), true); loadStock(); loadOpenEx();
-    }).withFailureHandler(function () { show($('busy'), false); $('exSave').disabled = false; exErr('Could not reach the server. Press Save again.'); })
-      .saveExchange(pin, { requestId: ex.id, orderNo: ex.sel.o.orderNo, oldCode: ex.sel.l.code, oldQty: $('exOldQty').value, newCode: ex.newCode,
-        newQty: $('exNewQty').value, pdCharge: $('exPD').value, custPays: $('exCust').value, paidVia: ex.paid, note: $('exNote').value });
+    exErr('');
+    enqueue('saveExchange', { requestId: ex.id, orderNo: ex.sel.o.orderNo, oldCode: ex.sel.l.code, oldQty: $('exOldQty').value, newCode: ex.newCode,
+        newQty: $('exNewQty').value, pdCharge: $('exPD').value, custPays: $('exCust').value, paidVia: ex.paid, note: $('exNote').value },
+      'Exchange · ' + ex.sel.o.orderNo + ' · ' + ex.sel.o.customer);
+    show($('exForm'), false); $('exOrders').innerHTML = ''; $('exQ').value = '';
+    $('exDoneTxt').textContent = ex.sel.o.orderNo; show($('exDone'), true);
   };
 
   function retExplain() {
@@ -654,8 +789,9 @@
     show(b, true);
   }
   function loadOpenReturns() {
-    var box = $('retOpen'); box.innerHTML = '';
-    google.script.run.withSuccessHandler(function (r) {
+    var box = $('retOpen');
+    var draw = function (r) {
+      box.innerHTML = '';
       if (!r.ok || !r.list.length) { box.innerHTML = '<p>No returned parcels are being waited for.</p>'; return; }
       r.list.forEach(function (x) {
         var c = document.createElement('div'); c.className = 'card';
@@ -673,7 +809,9 @@
         });
         c.appendChild(st); box.appendChild(c);
       });
-    }).getOpenReturns(pin);
+    };
+    var cl = jget('bw_openret', null); if (cl) draw({ ok: true, list: cl }); else box.innerHTML = '<p>Loading…</p>';
+    google.script.run.withSuccessHandler(function (r) { if (r.ok) jset('bw_openret', r.list); draw(r); }).getOpenReturns(pin);
   }
 
   var RETURN_REASONS = ['Not received / came back', 'Customer refused', 'Wrong size', 'Damaged', 'Changed mind', 'Other'];
@@ -736,14 +874,11 @@
     if (!lines.length) return retErr('Enter how many items are being returned.');
     if (!ret.reason) return retErr('Please choose the reason.');
     if (!ret.via) return retErr('Please choose how the refund is handled.');
-    retErr(''); show($('busy'), true); $('retSave').disabled = true;
-    google.script.run.withSuccessHandler(function (r) {
-      show($('busy'), false); $('retSave').disabled = false;
-      if (!r.ok) return retErr(r.error);
-      show($('retBody'), false); $('retOrder').value = ''; $('retOrders').innerHTML = '';
-      $('retDoneTxt').textContent = r.retId + ' · ' + r.orderNo + ' · ' + money(r.total); show($('retDone'), true); loadStock(); loadOpenReturns();
-    }).withFailureHandler(function () { show($('busy'), false); $('retSave').disabled = false; retErr('Could not reach the server. Press Save again.'); })
-      .saveReturn(pin, { requestId: ret.id, orderNo: ret.order.orderNo, lines: lines, reason: ret.reason, via: ret.via, restock: ret.stock, note: $('retNote').value });
+    retErr('');
+    enqueue('saveReturn', { requestId: ret.id, orderNo: ret.order.orderNo, lines: lines, reason: ret.reason, via: ret.via, restock: ret.stock, note: $('retNote').value },
+      'Return · ' + ret.order.orderNo + ' · ' + ret.order.customer + ' · ' + $('retTotal').textContent);
+    show($('retBody'), false); $('retOrder').value = ''; $('retOrders').innerHTML = '';
+    $('retDoneTxt').textContent = ret.order.orderNo + ' · ' + $('retTotal').textContent; show($('retDone'), true);
   };
   $('ordDate').onchange = loadOrders;
   document.addEventListener('click', function (e) {
@@ -751,7 +886,13 @@
   });
   $('loginBtn').onclick = function () { var p = $('pin').value.trim(); if (p) { show($('loginErr'), false); doLogin(p, false); } };
   $('pin').onkeydown = function (e) { if (e.key === 'Enter') $('loginBtn').click(); };
-  $('logout').onclick = function () { store('bw_pin', null); location.reload(); };
+  $('logout').onclick = function () {
+    var n = getQ().length;
+    if (n) { alert('You have ' + n + ' entries that are not uploaded yet. Please upload them first.'); return; }
+    store('bw_pin', null); store('bw_cfg', null); location.reload();
+  };
+  $('syncBtn').onclick = syncNow; $('qUpload').onclick = syncNow; $('syncView').onclick = showQueue;
+  $('autoUp').onchange = function () { store('bw_auto', this.checked ? '1' : '0'); };
   $('addItem').onclick = function () { addItem(); };
   $('charge').oninput = recalc;
   $('payAmt').oninput = recalc;
