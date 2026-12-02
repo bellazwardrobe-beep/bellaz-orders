@@ -103,6 +103,51 @@
   .grow > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .grow input[type=checkbox] { width:20px; height:20px; padding:0; flex:0 0 auto; }
   .gtag { font-size:11.5px; color:#6b6b6b; display:block; }
+
+  /* ---- stock: groups first ---- */
+  .stopbar { display:flex; gap:10px; align-items:center; margin-top:4px; }
+  .stopbar input { flex:1; margin:0; border-radius:12px; }
+  .iconbtn { width:46px; height:46px; flex:0 0 46px; border-radius:12px; border:1px solid #d9d9d9; background:#fff; color:#5B2A4E; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .iconbtn svg { width:22px; height:22px; }
+  .gsync { font-size:12.5px; margin:8px 2px 0; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .gsync a { text-decoration:underline; cursor:pointer; font-weight:700; }
+  .ssum { font-size:12.5px; color:#8b7d87; margin:12px 2px 0; letter-spacing:.3px; text-transform:uppercase; font-weight:700; }
+  .gcard, .icard { display:flex; align-items:center; gap:12px; background:#fff; border-radius:16px; padding:12px 14px; margin-top:10px; box-shadow:0 1px 3px rgba(60,20,50,.07), 0 6px 16px rgba(60,20,50,.05); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .gcard:active, .icard:active { transform:scale(.99); }
+  .icard { border-radius:14px; padding:11px 14px; margin-top:8px; }
+  .gcard.gmuted { background:transparent; box-shadow:none; border:1px dashed #d9c9d4; }
+  .gico { width:44px; height:44px; flex:0 0 44px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px; }
+  .gmeta { flex:1; min-width:0; }
+  .gname, .iname { font-weight:700; font-size:15.5px; color:#2a2328; line-height:1.25; }
+  .iname { font-weight:600; font-size:14.5px; }
+  .gsub, .icode { font-size:12.5px; color:#8b7d87; margin-top:2px; }
+  .gbadges { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+  .gbadge { font-size:11px; font-weight:700; border-radius:999px; padding:3px 9px; white-space:nowrap; }
+  .b-out, .p-out { background:#fde7e5; color:#b3261e; }
+  .b-low, .p-low { background:#fff1d6; color:#8a5a00; }
+  .p-ok { background:#e3f4ea; color:#1f7a4d; }
+  .pill { font-weight:700; font-size:12.5px; border-radius:999px; padding:6px 12px; white-space:nowrap; }
+  .gchev { color:#c3b3be; font-size:24px; line-height:1; }
+  .shead { display:flex; align-items:center; gap:10px; margin-top:12px; }
+  .shead .ttl { flex:1; min-width:0; font-weight:800; font-size:18px; color:#2a2328; }
+  .shead .ttl small { display:block; font-weight:500; font-size:12.5px; color:#8b7d87; margin-top:2px; }
+  .back { width:38px; height:38px; flex:0 0 38px; border-radius:11px; background:#fff; border:1px solid #d9d9d9; display:flex; align-items:center; justify-content:center; font-size:22px; color:#5B2A4E; cursor:pointer; }
+  .pbtn { background:#5B2A4E; color:#fff; border-radius:11px; padding:9px 13px; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .empty { text-align:center; background:#fff; border-radius:16px; padding:26px 18px; margin-top:12px; color:#6b6b6b; box-shadow:0 1px 3px rgba(60,20,50,.07); }
+  .empty b { display:block; color:#2a2328; font-size:16px; margin-bottom:6px; }
+  #sheet { position:fixed; inset:0; z-index:40; }
+  #sheet.hidden { display:none !important; }
+  .sheetbg { position:absolute; inset:0; background:rgba(0,0,0,.42); }
+  .sheetbody { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:20px 20px 0 0; padding:18px 16px calc(16px + env(safe-area-inset-bottom, 0px)); max-height:78vh; overflow:auto; }
+  .sheet-t { font-weight:800; font-size:17px; color:#2a2328; }
+  .sheet-h { font-size:12px; font-weight:700; color:#8b7d87; text-transform:uppercase; letter-spacing:.4px; margin:16px 0 4px; }
+  .opt { padding:14px 4px; border-bottom:1px solid #f0e8ee; font-size:15.5px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
+  .opt.cur { color:#8b7d87; cursor:default; }
+  .mcard { background:#fff; border-radius:16px; padding:14px; margin-top:12px; box-shadow:0 1px 3px rgba(60,20,50,.07); }
+  .mtitle { font-weight:800; font-size:15px; color:#2a2328; margin-bottom:6px; }
+  .stepn { display:inline-flex; width:22px; height:22px; border-radius:50%; background:#5B2A4E; color:#fff; font-size:12px; font-weight:800; align-items:center; justify-content:center; margin-right:8px; }
+  .stepl { display:flex; align-items:center; font-weight:700; font-size:13.5px; color:#2a2328; margin:14px 0 6px; }
+  .tip { background:#F5E9F1; color:#5B2A4E; border-radius:12px; padding:10px 12px; font-size:13px; margin-top:12px; line-height:1.4; }
 </style>
 </head>
 <body>
@@ -199,10 +244,13 @@
 
 <main id="stockView" class="hidden">
   <div id="stockMain">
-    <input id="stockQ" type="text" placeholder="Search product name or code…" autocomplete="off" style="margin-top:4px">
-    <div id="gChips" class="gscroll"></div>
+    <div class="stopbar">
+      <input id="stockQ" type="text" placeholder="Search all stock…" autocomplete="off">
+      <button id="gManage" class="iconbtn" type="button" aria-label="Manage groups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+    </div>
+    <div id="gSync" class="gsync"></div>
+    <div id="stockHead"></div>
     <div id="stockList"></div>
-    <div style="text-align:center;margin:16px 0 4px"><a id="gManage" style="color:#5B2A4E;text-decoration:underline;cursor:pointer;font-size:14px">Manage groups</a></div>
   </div>
   <div id="gPanel" class="hidden"></div>
 </main>
@@ -252,6 +300,7 @@
 </main>
 
 <div id="savebar" class="hidden"><div class="inner"><button id="saveBtn" class="btn primary">Save Order</button></div></div>
+<div id="sheet" class="hidden"><div class="sheetbg" id="sheetBg"></div><div class="sheetbody" id="sheetBody"></div></div>
 <div id="toast" class="hidden"></div>
 <div id="busy" class="overlay hidden">Saving… please wait</div>
 
@@ -409,8 +458,10 @@
       enterApp(p, cached.name, cached.config);
       google.script.run.withSuccessHandler(function (r) {
         if (!r.ok) { store('bw_pin', null); store('bw_cfg', null); location.reload(); return; }
-        if (load('bw_gdirty') === '1') r.config.groups = cfg.groups;
+        if (!r.config.groups) { r.config.groups = cfg.groups; gstate.outdated = true; }
+        else if (load('bw_gdirty') === '1') r.config.groups = cfg.groups;
         cfg = r.config; G(); userName = r.name; jset('bw_cfg', { name: r.name, config: r.config }); $('who').textContent = 'Signed in: ' + r.name;
+        if (load('bw_gdirty') === '1' && !gstate.outdated) persistGroups();
       }).login(p);
       return;
     }
@@ -673,7 +724,7 @@
     show($('queueView'), false); if (w !== 'stock') { show($('gPanel'), false); show($('stockMain'), true); }
     show($('savebar'), w === 'new' && !$('formBody').classList.contains('hidden'));
     if (w === 'orders') { if (!$('ordDate').value) $('ordDate').value = todayLocal(); loadOrders(); }
-    if (w === 'stock') { drawStock(); loadStock(); }
+    if (w === 'stock') { sv = { mode: 'groups', group: '' }; drawStock(); loadStock(); }
     if (w === 'ex') loadOpenEx();
     if (w === 'ret') loadOpenReturns();
   }
@@ -683,50 +734,93 @@
   $('tabReturn').onclick = function () { tab('ret'); };
   $('tabExchange').onclick = function () { tab('ex'); };
 
-  // ---------- stock groups ----------
-  var stockGroup = load('bw_sg') || '__all', gui = { filter: '__none', search: '', target: '', sel: {} };
+  // ---------- stock: groups first ----------
+  var sv = { mode: 'groups', group: '' };
+  var gui = { filter: '__none', search: '', target: '', sel: {} };
+  var gstate = { saving: false, error: '', outdated: false, ok: false };
+  var TINTS = [['#F3E3EE', '#5B2A4E'], ['#DFF1EE', '#17695F'], ['#FCEBD0', '#9A5B00'], ['#E1EAFB', '#2C4F9E'], ['#FBE1E6', '#B03055'], ['#E6F2DC', '#3F7A1E']];
   function G() { if (!cfg.groups) cfg.groups = { list: [], map: {} }; return cfg.groups; }
   function groupOf(it) { var g = G().map[it.code]; return (g && G().list.indexOf(g) >= 0) ? g : ''; }
   function mk(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
-  function drawGroupChips() {
-    var box = $('gChips'); box.innerHTML = '';
-    var counts = {}, none = 0;
-    cfg.items.forEach(function (it) { var g = groupOf(it); if (g) counts[g] = (counts[g] || 0) + 1; else none++; });
-    var defs = [['__all', 'All · ' + cfg.items.length]];
-    G().list.forEach(function (g) { defs.push([g, g + ' · ' + (counts[g] || 0)]); });
-    if (none && G().list.length) defs.push(['__none', 'Ungrouped · ' + none]);
-    if (!defs.some(function (d) { return d[0] === stockGroup; })) stockGroup = '__all';
-    defs.forEach(function (d) {
-      var c = mk('div', d[1], 'chip' + (stockGroup === d[0] ? ' on' : ''));
-      c.onclick = function () { stockGroup = d[0]; store('bw_sg', d[0]); drawStock(); };
-      box.appendChild(c);
-    });
-    show(box, G().list.length > 0);
+  function itemsOf(g) { return cfg.items.filter(function (it) { var x = groupOf(it); return g === '__all' ? true : g === '__none' ? !x : x === g; }); }
+  function stats(list) {
+    var st = { n: list.length, pieces: 0, low: 0, out: 0 };
+    list.forEach(function (it) { var b = effBal(it); if (b <= 0) st.out++; else { st.pieces += b; if (b <= 2) st.low++; } });
+    return st;
   }
+  function renderSync() {
+    var el = $('gSync'); el.innerHTML = '';
+    var dirty = load('bw_gdirty') === '1';
+    function say(t, color) { var sp = mk('span', t); sp.style.color = color; el.appendChild(sp); }
+    if (gstate.saving) { say('Saving groups to Google Sheet…', '#6b6b6b'); return; }
+    if (gstate.outdated) { say('⚠ Groups are only on this phone: the Google Sheet script is not updated yet.', '#8a5a00'); return; }
+    if (dirty || gstate.error) {
+      say('⚠ Groups not saved to Google Sheet yet' + (gstate.error ? ' (' + gstate.error + ')' : ''), '#8a5a00');
+      var r = mk('a', 'Retry'); r.style.color = '#5B2A4E'; r.onclick = persistGroups; el.appendChild(r); return;
+    }
+    if (gstate.ok) say('✔ Groups synced with Google Sheet (tab “Stock Groups”)', '#1f7a4d');
+  }
+  function groupCard(name, list, tint, icon, onclick, muted) {
+    var st = stats(list), c = mk('div', null, 'gcard' + (muted ? ' gmuted' : ''));
+    var ico = mk('div', icon, 'gico'); ico.style.background = tint[0]; ico.style.color = tint[1];
+    var meta = mk('div', null, 'gmeta'); meta.appendChild(mk('div', name, 'gname'));
+    meta.appendChild(mk('div', st.n + (st.n === 1 ? ' item' : ' items') + ' · ' + st.pieces + ' in stock', 'gsub'));
+    var bd = mk('div', null, 'gbadges');
+    if (st.out) bd.appendChild(mk('span', st.out + ' out', 'gbadge b-out'));
+    if (st.low) bd.appendChild(mk('span', st.low + ' low', 'gbadge b-low'));
+    c.appendChild(ico); c.appendChild(meta); c.appendChild(bd); c.appendChild(mk('div', '›', 'gchev')); c.onclick = onclick; return c;
+  }
+  function itemCard(it, showGroup) {
+    var c = mk('div', null, 'icard'), m = mk('div', null, 'gmeta'), b = effBal(it);
+    m.appendChild(mk('div', it.name || it.code, 'iname'));
+    m.appendChild(mk('div', it.code + (showGroup && groupOf(it) ? ' · ' + groupOf(it) : ''), 'icode'));
+    c.appendChild(m);
+    c.appendChild(mk('span', b <= 0 ? 'Out of stock' : b <= 2 ? b + ' left' : b + ' in stock', 'pill ' + (b <= 0 ? 'p-out' : b <= 2 ? 'p-low' : 'p-ok')));
+    c.onclick = function () { openItemSheet(it); };
+    return c;
+  }
+  function openGroup(g) { sv = { mode: 'items', group: g }; drawStock(); window.scrollTo(0, 0); }
   function drawStock() {
-    var q = $('stockQ').value.trim().toLowerCase(), box = $('stockList'); box.innerHTML = '';
-    drawGroupChips();
-    var list = cfg.items.filter(function (it) {
-      if (q) return (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0;     // a search looks in every group
-      if (stockGroup === '__all') return true;
-      if (stockGroup === '__none') return !groupOf(it);
-      return groupOf(it) === stockGroup;
-    });
-    list.forEach(function (it) {
-      var c = document.createElement('div'); c.className = 'card'; c.style.display = 'flex'; c.style.justifyContent = 'space-between'; c.style.alignItems = 'center';
-      var a = document.createElement('span'); a.textContent = it.code + (it.name ? ' – ' + it.name : '');
-      var g = groupOf(it); if (g && (q || stockGroup === '__all')) { var t = mk('small', g, 'gtag'); a.appendChild(t); }
-      var b = document.createElement('b'); b.textContent = effBal(it) <= 0 ? 'Out of stock' : effBal(it) + ' in stock';
-      b.style.color = effBal(it) <= 2 ? '#b3261e' : '#1f7a4d'; b.style.whiteSpace = 'nowrap'; b.style.marginLeft = '10px';
-      c.appendChild(a); c.appendChild(b); box.appendChild(c);
-    });
-    if (!list.length) box.appendChild(mk('p', 'No items here.'));
+    var q = $('stockQ').value.trim().toLowerCase(), box = $('stockList'), head = $('stockHead'); box.innerHTML = ''; head.innerHTML = '';
+    renderSync();
+    if (q) {                                                   // searching looks in every group
+      var found = cfg.items.filter(function (it) { return (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0; });
+      box.appendChild(mk('div', found.length + ' result' + (found.length === 1 ? '' : 's'), 'ssum'));
+      found.forEach(function (it) { box.appendChild(itemCard(it, true)); });
+      return;
+    }
+    if (sv.mode === 'groups') {
+      var gl = G().list;
+      box.appendChild(mk('div', (gl.length ? gl.length + (gl.length === 1 ? ' group · ' : ' groups · ') : '') + cfg.items.length + ' items', 'ssum'));
+      if (!gl.length) {
+        var e = mk('div', null, 'empty'); e.appendChild(mk('b', 'No groups yet'));
+        e.appendChild(mk('span', 'Tap the ⚙ button at the top right to create your first group and move items into it.')); box.appendChild(e);
+      }
+      gl.forEach(function (g, i) { box.appendChild(groupCard(g, itemsOf(g), TINTS[i % TINTS.length], g.charAt(0).toUpperCase(), function () { openGroup(g); })); });
+      var none = itemsOf('__none');
+      if (gl.length && none.length) box.appendChild(groupCard('Ungrouped', none, ['#ECE6EA', '#6b5d66'], '?', function () { openGroup('__none'); }));
+      box.appendChild(groupCard('All items', cfg.items, ['#ECE6EA', '#6b5d66'], '≡', function () { openGroup('__all'); }, true));
+      return;
+    }
+    var g = sv.group, list = itemsOf(g), st = stats(list);
+    var h = mk('div', null, 'shead'), bk = mk('div', '‹', 'back'); bk.onclick = function () { sv = { mode: 'groups', group: '' }; drawStock(); };
+    var tt = mk('div', null, 'ttl'); tt.appendChild(document.createTextNode(g === '__all' ? 'All items' : g === '__none' ? 'Ungrouped' : g));
+    tt.appendChild(mk('small', st.n + ' items · ' + st.pieces + ' in stock' + (st.out ? ' · ' + st.out + ' out' : '')));
+    h.appendChild(bk); h.appendChild(tt);
+    if (g !== '__all' && g !== '__none') { var ad = mk('div', '+ Add items', 'pbtn'); ad.onclick = function () { openManage({ group: g, filter: '__none' }); }; h.appendChild(ad); }
+    head.appendChild(h);
+    list.forEach(function (it) { box.appendChild(itemCard(it, g === '__all')); });
+    if (!list.length) box.appendChild(mk('div', 'No items in this group yet. Tap “+ Add items”.', 'empty'));
   }
   function loadStock() {
     google.script.run.withSuccessHandler(function (r) {
       if (!r.ok) return;
       cfg.items = r.items;
-      if (r.groups) { if (load('bw_gdirty') === '1') persistGroups(); else cfg.groups = r.groups; }
+      if (r.groups) {
+        gstate.outdated = false;
+        if (load('bw_gdirty') === '1') persistGroups();
+        else { cfg.groups = r.groups; gstate.ok = true; jset('bw_cfg', { name: userName, config: cfg }); }
+      } else { gstate.outdated = true; }
       drawStock();
     }).getStock(pin);
   }
@@ -734,10 +828,37 @@
 
   function persistGroups() {
     store('bw_gdirty', '1'); jset('bw_cfg', { name: userName, config: cfg });
-    google.script.run.withSuccessHandler(function (r) { if (r.ok) store('bw_gdirty', '0'); else toast(r.error || 'Could not save groups.'); })
-      .withFailureHandler(function () { toast('No connection. Groups are kept on this phone and will be sent next time.'); })
+    gstate.saving = true; gstate.error = ''; renderSync();
+    google.script.run.withSuccessHandler(function (r) {
+      gstate.saving = false;
+      if (r.ok) { store('bw_gdirty', '0'); gstate.ok = true; gstate.outdated = false; gstate.error = ''; }
+      else if (/unknown request/i.test(r.error || '')) { gstate.outdated = true; }
+      else { gstate.error = r.error || 'could not save'; }
+      renderSync();
+    }).withFailureHandler(function () { gstate.saving = false; gstate.error = 'no connection'; renderSync(); })
       .saveGroups(pin, G());
   }
+
+  // ---------- bottom sheet: move one item ----------
+  function closeSheet() { show($('sheet'), false); }
+  function openItemSheet(it) {
+    var b = $('sheetBody'); b.innerHTML = '';
+    b.appendChild(mk('div', it.name || it.code, 'sheet-t'));
+    b.appendChild(mk('div', it.code + (groupOf(it) ? ' · now in ' + groupOf(it) : ' · not in any group'), 'icode'));
+    b.appendChild(mk('div', 'Put this item in group', 'sheet-h'));
+    G().list.forEach(function (g) {
+      var o = mk('div', g, 'opt');
+      if (g === groupOf(it)) { o.classList.add('cur'); o.appendChild(mk('span', '✔ current')); }
+      else o.onclick = function () { G().map[it.code] = g; persistGroups(); closeSheet(); drawStock(); toast('Moved to ' + g); };
+      b.appendChild(o);
+    });
+    if (!G().list.length) b.appendChild(mk('p', 'No groups yet. Tap the ⚙ button to create one.', 'hint'));
+    if (groupOf(it)) { var rm = mk('div', 'Remove from group', 'opt'); rm.style.color = '#b3261e'; rm.onclick = function () { delete G().map[it.code]; persistGroups(); closeSheet(); drawStock(); toast('Removed from group'); }; b.appendChild(rm); }
+    var cn = mk('div', 'Cancel', 'opt'); cn.style.justifyContent = 'center'; cn.style.color = '#6b6b6b'; cn.onclick = closeSheet; b.appendChild(cn);
+    show($('sheet'), true);
+  }
+
+  // ---------- manage groups ----------
   function badName(n, except) {
     n = (n || '').trim();
     if (!n) return 'Please type a group name.';
@@ -746,102 +867,103 @@
     var dup = G().list.some(function (g) { return g.toLowerCase() === n.toLowerCase() && g !== except; });
     return dup ? 'That group already exists.' : '';
   }
-  function openManage() { gui = { filter: '__none', search: '', target: G().list[0] || '', sel: {} }; show($('stockMain'), false); show($('gPanel'), true); renderPanel(); window.scrollTo(0, 0); }
+  function openManage(preset) {
+    preset = preset || {};
+    gui = { filter: preset.filter || '__none', search: '', target: preset.group || G().list[0] || '', sel: {} };
+    show($('stockMain'), false); show($('gPanel'), true); renderPanel(); window.scrollTo(0, 0);
+  }
   function closeManage() { show($('gPanel'), false); show($('stockMain'), true); drawStock(); }
   function renderPanel() {
     var box = $('gPanel'); box.innerHTML = '';
-    var top = mk('div'); top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:6px';
-    var h = mk('b', 'Manage stock groups'); h.style.fontSize = '16px';
-    var done = mk('div', 'Done', 'chip on'); done.onclick = closeManage; top.appendChild(h); top.appendChild(done); box.appendChild(top);
+    var top = mk('div', null, 'shead'), bk = mk('div', '‹', 'back'); bk.onclick = closeManage;
+    var tt = mk('div', null, 'ttl'); tt.appendChild(document.createTextNode('Manage groups')); tt.appendChild(mk('small', 'Create groups and move items into them'));
+    var dn = mk('div', 'Done', 'pbtn'); dn.onclick = closeManage; top.appendChild(bk); top.appendChild(tt); top.appendChild(dn); box.appendChild(top);
+    box.appendChild(mk('div', 'To fix one wrong item later: open its group and tap the item, then choose the correct group.', 'tip'));
 
-    // 1. new group
-    box.appendChild(mk('label', 'New group'));
-    var row = mk('div', null, 'finder'), inp = mk('input'); inp.type = 'text'; inp.placeholder = 'e.g. Kurtis, Sarees, Thermocoat'; inp.autocomplete = 'off';
+    // --- your groups ---
+    var c1 = mk('div', null, 'mcard'); c1.appendChild(mk('div', 'Your groups', 'mtitle'));
+    var cnt = {}; cfg.items.forEach(function (it) { var g = groupOf(it); if (g) cnt[g] = (cnt[g] || 0) + 1; });
+    G().list.forEach(function (g) {
+      var r = mk('div', null, 'grow'); r.appendChild(mk('span', g + ' · ' + (cnt[g] || 0) + ' items'));
+      var rn = mk('div', 'Rename', 'chip'), dl = mk('div', 'Delete', 'chip'); dl.style.color = '#b3261e';
+      rn.onclick = function () {
+        var n = prompt('New name for "' + g + '":', g); if (n === null) return;
+        var m = badName(n, g); if (m) { alert(m); return; }
+        n = n.trim(); G().list[G().list.indexOf(g)] = n;
+        Object.keys(G().map).forEach(function (c) { if (G().map[c] === g) G().map[c] = n; });
+        if (sv.group === g) sv.group = n; if (gui.target === g) gui.target = n; if (gui.filter === g) gui.filter = n;
+        persistGroups(); renderPanel();
+      };
+      dl.onclick = function () {
+        if (!confirm('Delete the group "' + g + '"? Its items stay in stock and become Ungrouped.')) return;
+        G().list.splice(G().list.indexOf(g), 1);
+        Object.keys(G().map).forEach(function (c) { if (G().map[c] === g) delete G().map[c]; });
+        if (sv.group === g) sv = { mode: 'groups', group: '' }; if (gui.target === g) gui.target = G().list[0] || ''; if (gui.filter === g) gui.filter = '__none';
+        persistGroups(); renderPanel();
+      };
+      r.appendChild(rn); r.appendChild(dl); c1.appendChild(r);
+    });
+    if (!G().list.length) c1.appendChild(mk('p', 'No groups yet. Type a name below.', 'hint'));
+    var row = mk('div', null, 'finder'); row.style.marginTop = '10px';
+    var inp = mk('input'); inp.type = 'text'; inp.placeholder = 'New group name, e.g. Kurtis'; inp.autocomplete = 'off';
     var add = mk('button', 'Add', 'btn primary'); add.type = 'button';
     var err = mk('div', '', 'msg err hidden');
     add.onclick = function () {
       var m = badName(inp.value); if (m) { err.textContent = m; show(err, true); return; }
       G().list.push(inp.value.trim()); if (!gui.target) gui.target = inp.value.trim(); persistGroups(); renderPanel();
     };
-    row.appendChild(inp); row.appendChild(add); box.appendChild(row); box.appendChild(err);
+    row.appendChild(inp); row.appendChild(add); c1.appendChild(row); c1.appendChild(err); box.appendChild(c1);
 
-    // 2. existing groups
-    if (G().list.length) {
-      box.appendChild(mk('label', 'Your groups'));
-      var cnt = {}; cfg.items.forEach(function (it) { var g = groupOf(it); if (g) cnt[g] = (cnt[g] || 0) + 1; });
-      G().list.forEach(function (g) {
-        var r = mk('div', null, 'grow'); r.appendChild(mk('span', g + ' · ' + (cnt[g] || 0) + ' items'));
-        var rn = mk('div', 'Rename', 'chip'), dl = mk('div', 'Delete', 'chip'); dl.style.color = '#b3261e';
-        rn.onclick = function () {
-          var n = prompt('New name for "' + g + '":', g); if (n === null) return;
-          var m = badName(n, g); if (m) { alert(m); return; }
-          n = n.trim(); G().list[G().list.indexOf(g)] = n;
-          Object.keys(G().map).forEach(function (c) { if (G().map[c] === g) G().map[c] = n; });
-          if (stockGroup === g) { stockGroup = n; store('bw_sg', n); } if (gui.target === g) gui.target = n; if (gui.filter === g) gui.filter = n;
-          persistGroups(); renderPanel();
-        };
-        dl.onclick = function () {
-          if (!confirm('Delete the group "' + g + '"? Its items stay in stock and become Ungrouped.')) return;
-          G().list.splice(G().list.indexOf(g), 1);
-          Object.keys(G().map).forEach(function (c) { if (G().map[c] === g) delete G().map[c]; });
-          if (stockGroup === g) { stockGroup = '__all'; store('bw_sg', '__all'); } if (gui.target === g) gui.target = G().list[0] || ''; if (gui.filter === g) gui.filter = '__none';
-          persistGroups(); renderPanel();
-        };
-        r.appendChild(rn); r.appendChild(dl); box.appendChild(r);
+    // --- move items ---
+    if (!G().list.length) return;
+    var c2 = mk('div', null, 'mcard'); c2.appendChild(mk('div', 'Move items into a group', 'mtitle'));
+    var l1 = mk('div', null, 'stepl'); l1.appendChild(mk('span', '1', 'stepn')); l1.appendChild(document.createTextNode('Choose the group to move them into')); c2.appendChild(l1);
+    var sg = mk('select'); G().list.forEach(function (g) { var o = mk('option', g); o.value = g; if (g === gui.target) o.selected = true; sg.appendChild(o); });
+    sg.onchange = function () { gui.target = sg.value; paint(); }; c2.appendChild(sg);
+    var l2 = mk('div', null, 'stepl'); l2.appendChild(mk('span', '2', 'stepn')); l2.appendChild(document.createTextNode('Tick the items')); c2.appendChild(l2);
+    var sf = mk('select'); [['__none', 'Showing: Ungrouped items'], ['__all', 'Showing: All items']].concat(G().list.map(function (g) { return [g, 'Showing: items in ' + g]; })).forEach(function (d) {
+      var o = mk('option', d[1]); o.value = d[0]; if (d[0] === gui.filter) o.selected = true; sf.appendChild(o);
+    });
+    sf.onchange = function () { gui.filter = sf.value; gui.sel = {}; paint(); }; c2.appendChild(sf);
+    var se = mk('input'); se.type = 'text'; se.placeholder = 'Search product name or code…'; se.value = gui.search; se.autocomplete = 'off'; se.style.marginTop = '8px'; c2.appendChild(se);
+    var holder = mk('div'); c2.appendChild(holder);
+    var l3 = mk('div', null, 'stepl'); l3.appendChild(mk('span', '3', 'stepn')); l3.appendChild(document.createTextNode('Tap Move')); c2.appendChild(l3);
+    var mv = mk('button', '', 'btn primary'); mv.type = 'button'; c2.appendChild(mv);
+    function items() {
+      var q = gui.search.trim().toLowerCase();
+      return cfg.items.filter(function (it) {
+        var g = groupOf(it);
+        if (gui.filter === '__none' && g) return false;
+        if (gui.filter !== '__none' && gui.filter !== '__all' && g !== gui.filter) return false;
+        return !q || (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0;
       });
-
-      // 3. move items
-      box.appendChild(mk('label', 'Move items into a group'));
-      var sg = mk('select'); G().list.forEach(function (g) { var o = mk('option', g); o.value = g; if (g === gui.target) o.selected = true; sg.appendChild(o); });
-      sg.onchange = function () { gui.target = sg.value; };
-      var tl = mk('small', 'Move to:'); tl.style.display = 'block'; tl.style.marginBottom = '4px'; box.appendChild(tl); box.appendChild(sg);
-      var fl = mk('small', 'Show items from:'); fl.style.cssText = 'display:block;margin:10px 0 4px'; box.appendChild(fl);
-      var sf = mk('select'); [['__none', 'Ungrouped items'], ['__all', 'All items']].concat(G().list.map(function (g) { return [g, 'Group: ' + g]; })).forEach(function (d) {
-        var o = mk('option', d[1]); o.value = d[0]; if (d[0] === gui.filter) o.selected = true; sf.appendChild(o);
-      });
-      sf.onchange = function () { gui.filter = sf.value; renderPanel(); };
-      box.appendChild(sf);
-      var se = mk('input'); se.type = 'text'; se.placeholder = 'Search product name or code…'; se.value = gui.search; se.autocomplete = 'off'; se.style.marginTop = '8px';
-      var holder = mk('div');
-      function items() {
-        var q = gui.search.trim().toLowerCase();
-        return cfg.items.filter(function (it) {
-          var g = groupOf(it);
-          if (gui.filter === '__none' && g) return false;
-          if (gui.filter !== '__none' && gui.filter !== '__all' && g !== gui.filter) return false;
-          return !q || (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0;
-        });
-      }
-      function paint() {
-        holder.innerHTML = ''; var all = items(), shown = all.slice(0, 150);
-        var tools = mk('div', null, 'qrow'); tools.style.marginTop = '8px';
-        var sa = mk('div', 'Select all shown', 'chip'), sn = mk('div', 'Clear', 'chip');
-        sa.onclick = function () { shown.forEach(function (it) { gui.sel[it.code] = true; }); paint(); };
-        sn.onclick = function () { gui.sel = {}; paint(); };
-        tools.appendChild(sa); tools.appendChild(sn); holder.appendChild(tools);
-        shown.forEach(function (it) {
-          var r = mk('label', null, 'grow'); r.style.cssText = 'font-weight:normal;font-size:14px;margin:0;color:#222';
-          var cb = mk('input'); cb.type = 'checkbox'; cb.checked = !!gui.sel[it.code];
-          cb.onchange = function () { if (cb.checked) gui.sel[it.code] = true; else delete gui.sel[it.code]; mv.textContent = moveText(); };
-          var sp = mk('span', it.code + (it.name ? ' – ' + it.name : '')); var g0 = groupOf(it); if (g0) sp.appendChild(mk('small', g0, 'gtag'));
-          r.appendChild(cb); r.appendChild(sp); holder.appendChild(r);
-        });
-        if (all.length > shown.length) holder.appendChild(mk('p', 'Showing the first 150 of ' + all.length + '. Use the search box to narrow down.', 'hint'));
-        if (!all.length) holder.appendChild(mk('p', 'No items to show here.'));
-        mv.textContent = moveText();
-      }
-      function moveText() { var n = Object.keys(gui.sel).length; return n ? 'Move ' + n + ' selected to "' + gui.target + '"' : 'Select items to move'; }
-      var mv = mk('button', '', 'btn primary'); mv.type = 'button'; mv.style.marginTop = '12px';
-      mv.onclick = function () {
-        var codes = Object.keys(gui.sel); if (!codes.length || !gui.target) return;
-        codes.forEach(function (c) { G().map[c] = gui.target; });
-        toast(codes.length + ' items moved to ' + gui.target); gui.sel = {}; persistGroups(); renderPanel();
-      };
-      se.oninput = function () { gui.search = se.value; paint(); };
-      box.appendChild(se); box.appendChild(holder); box.appendChild(mv); paint();
-    } else {
-      box.appendChild(mk('p', 'Create your first group above, then move items into it.', 'hint'));
     }
+    function moveText() { var n = Object.keys(gui.sel).length; return n ? 'Move ' + n + ' selected to "' + gui.target + '"' : 'Tick items first'; }
+    function paint() {
+      holder.innerHTML = ''; var all = items(), shown = all.slice(0, 150);
+      var tools = mk('div', null, 'qrow'); tools.style.marginTop = '8px';
+      var sa = mk('div', 'Select all shown', 'chip'), sn = mk('div', 'Clear', 'chip');
+      sa.onclick = function () { shown.forEach(function (it) { gui.sel[it.code] = true; }); paint(); };
+      sn.onclick = function () { gui.sel = {}; paint(); };
+      tools.appendChild(sa); tools.appendChild(sn); holder.appendChild(tools);
+      shown.forEach(function (it) {
+        var r = mk('label', null, 'grow'); r.style.cssText = 'font-weight:normal;font-size:14px;margin:0;color:#222';
+        var cb = mk('input'); cb.type = 'checkbox'; cb.checked = !!gui.sel[it.code];
+        cb.onchange = function () { if (cb.checked) gui.sel[it.code] = true; else delete gui.sel[it.code]; mv.textContent = moveText(); };
+        var sp = mk('span', it.name || it.code); var g0 = groupOf(it); sp.appendChild(mk('small', it.code + (g0 ? ' · in ' + g0 : ''), 'gtag'));
+        r.appendChild(cb); r.appendChild(sp); holder.appendChild(r);
+      });
+      if (all.length > shown.length) holder.appendChild(mk('p', 'Showing the first 150 of ' + all.length + '. Use the search box to narrow down.', 'hint'));
+      if (!all.length) holder.appendChild(mk('p', 'No items to show here.', 'hint'));
+      mv.textContent = moveText();
+    }
+    mv.onclick = function () {
+      var codes = Object.keys(gui.sel); if (!codes.length || !gui.target) return;
+      codes.forEach(function (c) { G().map[c] = gui.target; });
+      toast(codes.length + ' items moved to ' + gui.target); gui.sel = {}; persistGroups(); renderPanel();
+    };
+    se.oninput = function () { gui.search = se.value; paint(); };
+    paint(); box.appendChild(c2);
   }
 
   function startEdit(orderNo) {
@@ -1055,7 +1177,8 @@
     if (n) { alert('You have ' + n + ' entries that are not uploaded yet. Please upload them first.'); return; }
     store('bw_pin', null); store('bw_cfg', null); location.reload();
   };
-  $('gManage').onclick = openManage;
+  $('gManage').onclick = function () { openManage(); };
+  $('sheetBg').onclick = closeSheet;
   $('syncBtn').onclick = syncNow; $('qUpload').onclick = syncNow; $('syncView').onclick = showQueue;
   $('autoUp').onchange = function () { store('bw_auto', this.checked ? '1' : '0'); };
   $('addItem').onclick = function () { addItem(); };
