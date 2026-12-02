@@ -86,6 +86,7 @@
   .msg { padding:10px 12px; margin-top:10px; font-size:14px; }
 
   #syncBar { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff3cd; color:#664d03; padding:8px 12px; font-size:13.5px; font-weight:600; }
+  #syncBar.ok { background:#e3f4ea; color:#1f7a4d; }
   #syncBar.bad { background:#fde7e5; color:#b3261e; }
   #syncBar.hidden { display:none !important; }
   #syncBar .sbtns { display:flex; align-items:center; gap:14px; }
@@ -95,6 +96,13 @@
   #toast { position:fixed; left:12px; right:12px; bottom:84px; background:#222; color:#fff; padding:10px 12px; border-radius:8px; font-size:14px; text-align:center; z-index:30; }
   .qrow { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
   .qrow .chip { padding:7px 12px; font-size:13px; }
+  .gscroll { display:flex; flex-wrap:nowrap; gap:6px; overflow-x:auto; padding:10px 0 4px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  .gscroll::-webkit-scrollbar { display:none; }
+  .gscroll .chip { flex:0 0 auto; white-space:nowrap; }
+  .grow { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #eee; }
+  .grow > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .grow input[type=checkbox] { width:20px; height:20px; padding:0; flex:0 0 auto; }
+  .gtag { font-size:11.5px; color:#6b6b6b; display:block; }
 </style>
 </head>
 <body>
@@ -189,7 +197,15 @@
 
 <main id="ordersView" class="hidden"><label for="ordDate">Orders for date</label><input id="ordDate" type="date"><div id="ordList"></div></main>
 
-<main id="stockView" class="hidden"><label for="stockQ">Search stock</label><input id="stockQ" type="text" placeholder="Type product name or code…" autocomplete="off"><div id="stockList"></div></main>
+<main id="stockView" class="hidden">
+  <div id="stockMain">
+    <input id="stockQ" type="text" placeholder="Search product name or code…" autocomplete="off" style="margin-top:4px">
+    <div id="gChips" class="gscroll"></div>
+    <div id="stockList"></div>
+    <div style="text-align:center;margin:16px 0 4px"><a id="gManage" style="color:#5B2A4E;text-decoration:underline;cursor:pointer;font-size:14px">Manage groups</a></div>
+  </div>
+  <div id="gPanel" class="hidden"></div>
+</main>
 
 <main id="returnView" class="hidden">
   <label for="retOrder">Order number or customer phone</label>
@@ -288,7 +304,7 @@
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function getQ() { return jget('bw_queue', []); }
   function setQ(q) { jset('bw_queue', q); renderBar(); }
-  var syncing = false, toastT = null;
+  var syncing = false, toastT = null, userName = '';
   function toast(t) { var el = $('toast'); el.textContent = t; show(el, true); clearTimeout(toastT); toastT = setTimeout(function () { show(el, false); }, 4000); }
   function todayLocal() { var d = new Date(), m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
   function enqueue(fn, data, label) {
@@ -307,9 +323,10 @@
   function effBal(it) { return it.bal - pendingQty(it.code); }
   function renderBar() {
     var q = getQ(), w = q.filter(function (x) { return x.status === 'waiting'; }).length, f = q.length - w, bar = $('syncBar');
-    show(bar, !!cfg && q.length > 0);
+    show(bar, !!cfg);
     bar.classList.toggle('bad', f > 0);
-    var t = syncing ? 'Uploading… please wait' : (w ? w + (w > 1 ? ' entries' : ' entry') + ' waiting to upload' : '') + (f ? (w ? ' · ' : '') + f + ' failed' : '');
+    bar.classList.toggle('ok', q.length === 0);
+    var t = syncing ? 'Uploading… please wait' : !q.length ? 'All entries uploaded ✔' : (w ? w + (w > 1 ? ' entries' : ' entry') + ' waiting to upload' : '') + (f ? (w ? ' · ' : '') + f + ' failed' : '');
     $('syncTxt').textContent = t;
     $('syncBtn').disabled = syncing || w === 0;
     if (!$('queueView').classList.contains('hidden')) renderQueue();
@@ -380,7 +397,7 @@
   }
 
   function enterApp(p, name, config) {
-    pin = p; cfg = config; store('bw_pin', p); jset('bw_cfg', { name: name, config: config });
+    pin = p; cfg = config; userName = name; G(); store('bw_pin', p); jset('bw_cfg', { name: name, config: config });
     $('who').textContent = 'Signed in: ' + name;
     show($('logout'), true); show($('tabs'), true); show($('loginView'), false);
     show($('formView'), true); show($('savebar'), true);
@@ -392,7 +409,8 @@
       enterApp(p, cached.name, cached.config);
       google.script.run.withSuccessHandler(function (r) {
         if (!r.ok) { store('bw_pin', null); store('bw_cfg', null); location.reload(); return; }
-        cfg = r.config; jset('bw_cfg', { name: r.name, config: r.config }); $('who').textContent = 'Signed in: ' + r.name;
+        if (load('bw_gdirty') === '1') r.config.groups = cfg.groups;
+        cfg = r.config; G(); userName = r.name; jset('bw_cfg', { name: r.name, config: r.config }); $('who').textContent = 'Signed in: ' + r.name;
       }).login(p);
       return;
     }
@@ -652,7 +670,7 @@
   var VIEWS = { 'new': ['tabNew', 'formView'], 'orders': ['tabOrders', 'ordersView'], 'stock': ['tabStock', 'stockView'], 'ret': ['tabReturn', 'returnView'], 'ex': ['tabExchange', 'exchangeView'] };
   function tab(w) {
     Object.keys(VIEWS).forEach(function (k) { $(VIEWS[k][0]).classList.toggle('on', k === w); show($(VIEWS[k][1]), k === w); });
-    show($('queueView'), false);
+    show($('queueView'), false); if (w !== 'stock') { show($('gPanel'), false); show($('stockMain'), true); }
     show($('savebar'), w === 'new' && !$('formBody').classList.contains('hidden'));
     if (w === 'orders') { if (!$('ordDate').value) $('ordDate').value = todayLocal(); loadOrders(); }
     if (w === 'stock') { drawStock(); loadStock(); }
@@ -665,20 +683,166 @@
   $('tabReturn').onclick = function () { tab('ret'); };
   $('tabExchange').onclick = function () { tab('ex'); };
 
+  // ---------- stock groups ----------
+  var stockGroup = load('bw_sg') || '__all', gui = { filter: '__none', search: '', target: '', sel: {} };
+  function G() { if (!cfg.groups) cfg.groups = { list: [], map: {} }; return cfg.groups; }
+  function groupOf(it) { var g = G().map[it.code]; return (g && G().list.indexOf(g) >= 0) ? g : ''; }
+  function mk(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  function drawGroupChips() {
+    var box = $('gChips'); box.innerHTML = '';
+    var counts = {}, none = 0;
+    cfg.items.forEach(function (it) { var g = groupOf(it); if (g) counts[g] = (counts[g] || 0) + 1; else none++; });
+    var defs = [['__all', 'All · ' + cfg.items.length]];
+    G().list.forEach(function (g) { defs.push([g, g + ' · ' + (counts[g] || 0)]); });
+    if (none && G().list.length) defs.push(['__none', 'Ungrouped · ' + none]);
+    if (!defs.some(function (d) { return d[0] === stockGroup; })) stockGroup = '__all';
+    defs.forEach(function (d) {
+      var c = mk('div', d[1], 'chip' + (stockGroup === d[0] ? ' on' : ''));
+      c.onclick = function () { stockGroup = d[0]; store('bw_sg', d[0]); drawStock(); };
+      box.appendChild(c);
+    });
+    show(box, G().list.length > 0);
+  }
   function drawStock() {
     var q = $('stockQ').value.trim().toLowerCase(), box = $('stockList'); box.innerHTML = '';
-    cfg.items.filter(function (it) { return (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0; }).forEach(function (it) {
-      var c = document.createElement('div'); c.className = 'card'; c.style.display = 'flex'; c.style.justifyContent = 'space-between';
+    drawGroupChips();
+    var list = cfg.items.filter(function (it) {
+      if (q) return (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0;     // a search looks in every group
+      if (stockGroup === '__all') return true;
+      if (stockGroup === '__none') return !groupOf(it);
+      return groupOf(it) === stockGroup;
+    });
+    list.forEach(function (it) {
+      var c = document.createElement('div'); c.className = 'card'; c.style.display = 'flex'; c.style.justifyContent = 'space-between'; c.style.alignItems = 'center';
       var a = document.createElement('span'); a.textContent = it.code + (it.name ? ' – ' + it.name : '');
+      var g = groupOf(it); if (g && (q || stockGroup === '__all')) { var t = mk('small', g, 'gtag'); a.appendChild(t); }
       var b = document.createElement('b'); b.textContent = effBal(it) <= 0 ? 'Out of stock' : effBal(it) + ' in stock';
-      b.style.color = effBal(it) <= 2 ? '#b3261e' : '#1f7a4d';
+      b.style.color = effBal(it) <= 2 ? '#b3261e' : '#1f7a4d'; b.style.whiteSpace = 'nowrap'; b.style.marginLeft = '10px';
       c.appendChild(a); c.appendChild(b); box.appendChild(c);
     });
+    if (!list.length) box.appendChild(mk('p', 'No items here.'));
   }
   function loadStock() {
-    google.script.run.withSuccessHandler(function (r) { if (r.ok) { cfg.items = r.items; drawStock(); } }).getStock(pin);
+    google.script.run.withSuccessHandler(function (r) {
+      if (!r.ok) return;
+      cfg.items = r.items;
+      if (r.groups) { if (load('bw_gdirty') === '1') persistGroups(); else cfg.groups = r.groups; }
+      drawStock();
+    }).getStock(pin);
   }
   $('stockQ').oninput = drawStock;
+
+  function persistGroups() {
+    store('bw_gdirty', '1'); jset('bw_cfg', { name: userName, config: cfg });
+    google.script.run.withSuccessHandler(function (r) { if (r.ok) store('bw_gdirty', '0'); else toast(r.error || 'Could not save groups.'); })
+      .withFailureHandler(function () { toast('No connection. Groups are kept on this phone and will be sent next time.'); })
+      .saveGroups(pin, G());
+  }
+  function badName(n, except) {
+    n = (n || '').trim();
+    if (!n) return 'Please type a group name.';
+    if (n.length > 30) return 'Group name is too long (30 letters maximum).';
+    if (/^[=+\-@]/.test(n)) return 'A group name cannot start with = + - or @.';
+    var dup = G().list.some(function (g) { return g.toLowerCase() === n.toLowerCase() && g !== except; });
+    return dup ? 'That group already exists.' : '';
+  }
+  function openManage() { gui = { filter: '__none', search: '', target: G().list[0] || '', sel: {} }; show($('stockMain'), false); show($('gPanel'), true); renderPanel(); window.scrollTo(0, 0); }
+  function closeManage() { show($('gPanel'), false); show($('stockMain'), true); drawStock(); }
+  function renderPanel() {
+    var box = $('gPanel'); box.innerHTML = '';
+    var top = mk('div'); top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:6px';
+    var h = mk('b', 'Manage stock groups'); h.style.fontSize = '16px';
+    var done = mk('div', 'Done', 'chip on'); done.onclick = closeManage; top.appendChild(h); top.appendChild(done); box.appendChild(top);
+
+    // 1. new group
+    box.appendChild(mk('label', 'New group'));
+    var row = mk('div', null, 'finder'), inp = mk('input'); inp.type = 'text'; inp.placeholder = 'e.g. Kurtis, Sarees, Thermocoat'; inp.autocomplete = 'off';
+    var add = mk('button', 'Add', 'btn primary'); add.type = 'button';
+    var err = mk('div', '', 'msg err hidden');
+    add.onclick = function () {
+      var m = badName(inp.value); if (m) { err.textContent = m; show(err, true); return; }
+      G().list.push(inp.value.trim()); if (!gui.target) gui.target = inp.value.trim(); persistGroups(); renderPanel();
+    };
+    row.appendChild(inp); row.appendChild(add); box.appendChild(row); box.appendChild(err);
+
+    // 2. existing groups
+    if (G().list.length) {
+      box.appendChild(mk('label', 'Your groups'));
+      var cnt = {}; cfg.items.forEach(function (it) { var g = groupOf(it); if (g) cnt[g] = (cnt[g] || 0) + 1; });
+      G().list.forEach(function (g) {
+        var r = mk('div', null, 'grow'); r.appendChild(mk('span', g + ' · ' + (cnt[g] || 0) + ' items'));
+        var rn = mk('div', 'Rename', 'chip'), dl = mk('div', 'Delete', 'chip'); dl.style.color = '#b3261e';
+        rn.onclick = function () {
+          var n = prompt('New name for "' + g + '":', g); if (n === null) return;
+          var m = badName(n, g); if (m) { alert(m); return; }
+          n = n.trim(); G().list[G().list.indexOf(g)] = n;
+          Object.keys(G().map).forEach(function (c) { if (G().map[c] === g) G().map[c] = n; });
+          if (stockGroup === g) { stockGroup = n; store('bw_sg', n); } if (gui.target === g) gui.target = n; if (gui.filter === g) gui.filter = n;
+          persistGroups(); renderPanel();
+        };
+        dl.onclick = function () {
+          if (!confirm('Delete the group "' + g + '"? Its items stay in stock and become Ungrouped.')) return;
+          G().list.splice(G().list.indexOf(g), 1);
+          Object.keys(G().map).forEach(function (c) { if (G().map[c] === g) delete G().map[c]; });
+          if (stockGroup === g) { stockGroup = '__all'; store('bw_sg', '__all'); } if (gui.target === g) gui.target = G().list[0] || ''; if (gui.filter === g) gui.filter = '__none';
+          persistGroups(); renderPanel();
+        };
+        r.appendChild(rn); r.appendChild(dl); box.appendChild(r);
+      });
+
+      // 3. move items
+      box.appendChild(mk('label', 'Move items into a group'));
+      var sg = mk('select'); G().list.forEach(function (g) { var o = mk('option', g); o.value = g; if (g === gui.target) o.selected = true; sg.appendChild(o); });
+      sg.onchange = function () { gui.target = sg.value; };
+      var tl = mk('small', 'Move to:'); tl.style.display = 'block'; tl.style.marginBottom = '4px'; box.appendChild(tl); box.appendChild(sg);
+      var fl = mk('small', 'Show items from:'); fl.style.cssText = 'display:block;margin:10px 0 4px'; box.appendChild(fl);
+      var sf = mk('select'); [['__none', 'Ungrouped items'], ['__all', 'All items']].concat(G().list.map(function (g) { return [g, 'Group: ' + g]; })).forEach(function (d) {
+        var o = mk('option', d[1]); o.value = d[0]; if (d[0] === gui.filter) o.selected = true; sf.appendChild(o);
+      });
+      sf.onchange = function () { gui.filter = sf.value; renderPanel(); };
+      box.appendChild(sf);
+      var se = mk('input'); se.type = 'text'; se.placeholder = 'Search product name or code…'; se.value = gui.search; se.autocomplete = 'off'; se.style.marginTop = '8px';
+      var holder = mk('div');
+      function items() {
+        var q = gui.search.trim().toLowerCase();
+        return cfg.items.filter(function (it) {
+          var g = groupOf(it);
+          if (gui.filter === '__none' && g) return false;
+          if (gui.filter !== '__none' && gui.filter !== '__all' && g !== gui.filter) return false;
+          return !q || (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0;
+        });
+      }
+      function paint() {
+        holder.innerHTML = ''; var all = items(), shown = all.slice(0, 150);
+        var tools = mk('div', null, 'qrow'); tools.style.marginTop = '8px';
+        var sa = mk('div', 'Select all shown', 'chip'), sn = mk('div', 'Clear', 'chip');
+        sa.onclick = function () { shown.forEach(function (it) { gui.sel[it.code] = true; }); paint(); };
+        sn.onclick = function () { gui.sel = {}; paint(); };
+        tools.appendChild(sa); tools.appendChild(sn); holder.appendChild(tools);
+        shown.forEach(function (it) {
+          var r = mk('label', null, 'grow'); r.style.cssText = 'font-weight:normal;font-size:14px;margin:0;color:#222';
+          var cb = mk('input'); cb.type = 'checkbox'; cb.checked = !!gui.sel[it.code];
+          cb.onchange = function () { if (cb.checked) gui.sel[it.code] = true; else delete gui.sel[it.code]; mv.textContent = moveText(); };
+          var sp = mk('span', it.code + (it.name ? ' – ' + it.name : '')); var g0 = groupOf(it); if (g0) sp.appendChild(mk('small', g0, 'gtag'));
+          r.appendChild(cb); r.appendChild(sp); holder.appendChild(r);
+        });
+        if (all.length > shown.length) holder.appendChild(mk('p', 'Showing the first 150 of ' + all.length + '. Use the search box to narrow down.', 'hint'));
+        if (!all.length) holder.appendChild(mk('p', 'No items to show here.'));
+        mv.textContent = moveText();
+      }
+      function moveText() { var n = Object.keys(gui.sel).length; return n ? 'Move ' + n + ' selected to "' + gui.target + '"' : 'Select items to move'; }
+      var mv = mk('button', '', 'btn primary'); mv.type = 'button'; mv.style.marginTop = '12px';
+      mv.onclick = function () {
+        var codes = Object.keys(gui.sel); if (!codes.length || !gui.target) return;
+        codes.forEach(function (c) { G().map[c] = gui.target; });
+        toast(codes.length + ' items moved to ' + gui.target); gui.sel = {}; persistGroups(); renderPanel();
+      };
+      se.oninput = function () { gui.search = se.value; paint(); };
+      box.appendChild(se); box.appendChild(holder); box.appendChild(mv); paint();
+    } else {
+      box.appendChild(mk('p', 'Create your first group above, then move items into it.', 'hint'));
+    }
+  }
 
   function startEdit(orderNo) {
     google.script.run.withSuccessHandler(function (r) {
@@ -891,6 +1055,7 @@
     if (n) { alert('You have ' + n + ' entries that are not uploaded yet. Please upload them first.'); return; }
     store('bw_pin', null); store('bw_cfg', null); location.reload();
   };
+  $('gManage').onclick = openManage;
   $('syncBtn').onclick = syncNow; $('qUpload').onclick = syncNow; $('syncView').onclick = showQueue;
   $('autoUp').onchange = function () { store('bw_auto', this.checked ? '1' : '0'); };
   $('addItem').onclick = function () { addItem(); };
