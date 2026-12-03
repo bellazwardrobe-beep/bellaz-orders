@@ -148,17 +148,53 @@
   .stepn { display:inline-flex; width:22px; height:22px; border-radius:50%; background:#5B2A4E; color:#fff; font-size:12px; font-weight:800; align-items:center; justify-content:center; margin-right:8px; }
   .stepl { display:flex; align-items:center; font-weight:700; font-size:13.5px; color:#2a2328; margin:14px 0 6px; }
   .tip { background:#F5E9F1; color:#5B2A4E; border-radius:12px; padding:10px 12px; font-size:13px; margin-top:12px; line-height:1.4; }
+
+  /* ---- header buttons ---- */
+  .hright { display:flex; align-items:center; gap:8px; }
+  .hbtn { border:none; border-radius:999px; background:#ffd166; color:#4a3500; font-size:13px; font-weight:800; padding:7px 12px; display:flex; align-items:center; gap:6px; cursor:pointer; width:auto; }
+  .hbtn.bad { background:#fde7e5; color:#b3261e; }
+  .hbtn.round { width:36px; height:36px; padding:0; justify-content:center; background:rgba(255,255,255,.16); color:#fff; }
+  .hbtn:disabled { opacity:.75; }
+  .hbtn.hidden, .hbtn.round.hidden { display:none !important; }
+  /* ---- orders ---- */
+  .datebar { display:flex; gap:8px; align-items:center; margin-top:10px; }
+  .datebar input { flex:1; margin:0; border-radius:12px; min-height:44px; text-align:center; }
+  .nbtn { width:42px; height:42px; flex:0 0 42px; border-radius:12px; background:#fff; border:1px solid #d9d9d9; display:flex; align-items:center; justify-content:center; font-size:22px; color:#5B2A4E; cursor:pointer; }
+  .ocard { background:#fff; border-radius:16px; padding:12px 14px; margin-top:10px; box-shadow:0 1px 3px rgba(60,20,50,.07), 0 6px 16px rgba(60,20,50,.05); border-left:5px solid #d9c9d4; }
+  .ocard.s-Pending { border-left-color:#e0a800; } .ocard.s-Packed { border-left-color:#3b6fd4; }
+  .ocard.s-Dispatched { border-left-color:#5B2A4E; } .ocard.s-Delivered { border-left-color:#1f7a4d; } .ocard.s-Returned { border-left-color:#b3261e; }
+  .ocard.unsent { background:#fffbea; border:1px dashed #e0b100; border-left:5px solid #e0b100; }
+  .otop { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .oname { font-weight:800; font-size:16px; color:#2a2328; line-height:1.2; }
+  .osub { font-size:12.5px; color:#8b7d87; margin-top:2px; } .osub a { color:#5B2A4E; text-decoration:none; font-weight:600; }
+  .ebtn { border:1px solid #e2d6dd; border-radius:10px; padding:6px 11px; font-size:12.5px; font-weight:700; color:#5B2A4E; cursor:pointer; white-space:nowrap; background:#fff; }
+  .oaddr { font-size:13.5px; color:#4a4048; margin-top:8px; }
+  .oitems { margin-top:8px; border-top:1px dashed #eadfe6; padding-top:7px; }
+  .oit { display:flex; gap:8px; font-size:14px; padding:2px 0; line-height:1.3; }
+  .oit b { min-width:26px; color:#5B2A4E; } .oit small { display:block; color:#8b7d87; font-size:11.5px; }
+  .opayrow { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:9px; flex-wrap:wrap; }
+  .opill { font-weight:800; font-size:13.5px; border-radius:999px; padding:6px 12px; white-space:nowrap; }
+  .p-paid { background:#e3f4ea; color:#1f7a4d; } .p-cod { background:#fff1d6; color:#8a5a00; }
+  .ometa { font-size:12px; color:#8b7d87; flex:1; min-width:140px; text-align:right; }
+  .ostat { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:10px; }
+  .ostat div { text-align:center; padding:8px 2px; border-radius:9px; border:1px solid #e2d6dd; font-size:12.5px; color:#6b5d66; cursor:pointer; }
+  .ostat div.on { color:#fff; border-color:transparent; font-weight:700; }
+  .alink { display:inline-block; margin-top:9px; font-size:13px; font-weight:700; color:#5B2A4E; cursor:pointer; }
+  .osum2 { font-size:12.5px; color:#8b7d87; margin:8px 2px 0; }
+  .paidbox { background:#e3f4ea !important; color:#1f7a4d !important; }
 </style>
 </head>
 <body>
 
 <header>
   <div><h1>Bellaz Orders</h1><small id="who"></small></div>
-  <a id="logout" class="hidden">Not you?</a>
+  <div class="hright">
+    <button id="upBtn" class="hbtn hidden" type="button"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span id="upTxt">Upload</span></button>
+    <button id="detBtn" class="hbtn round hidden" type="button" aria-label="Upload activity"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></button>
+  </div>
 </header>
 
 <div class="tabs hidden" id="tabs"><div id="tabNew" class="on">New order</div><div id="tabOrders">Orders</div><div id="tabStock">Stock</div><div id="tabReturn">Return</div><div id="tabExchange">Exchange</div></div>
-<div id="syncBar" class="hidden"><span id="syncTxt"></span><span class="sbtns"><a id="syncView">View</a><button id="syncBtn" type="button">Upload</button></span></div>
 
 <!-- LOGIN -->
 <main id="loginView" class="center">
@@ -200,8 +236,8 @@
     <label>Payment mode</label>
     <div id="modeChips" class="chips seg"></div>
 
-    <label for="txn">Transaction ID <span class="hint">(if paid online)</span></label>
-    <input id="txn" type="text" autocomplete="off" placeholder="Optional">
+    <div id="txnBox" class="hidden"><label for="txn">Transaction ID <span class="hint">(optional)</span></label>
+    <input id="txn" type="text" autocomplete="off" placeholder="Fonepay / bank reference"></div>
 
     <label>Delivery by</label>
     <div id="delChips" class="chips seg"></div>
@@ -226,7 +262,7 @@
       <input id="note" type="text" autocomplete="off" placeholder="Optional"></div>
     </div>
 
-    <div class="total"><span>Customer pays</span><span id="total">Rs 0</span></div>
+    <div class="total" id="totalBox"><span id="totLbl">Collect on delivery</span><span id="total">Rs 0</span></div>
     <div id="totalNote" class="hint" style="text-align:right;margin:-2px 4px 8px"></div>
     <div id="balBox" class="total hidden" style="background:#e3f4ea;color:#1f7a4d;margin-top:6px"><span>Balance Pick &amp; Drop collects</span><span id="balAmt">Rs 0</span></div>
     <div id="formErr" class="msg err hidden"></div>
@@ -234,13 +270,22 @@
 </main>
 
 <main id="queueView" class="hidden">
+  <div class="shead"><div class="back" id="qBack">‹</div><div class="ttl">Upload activity<small>Entries saved on this phone</small></div></div>
   <label>Waiting to upload</label><div id="qList"></div>
   <button id="qUpload" class="btn primary" type="button" style="margin-top:12px">Upload all to Google Sheet</button>
-  <label style="display:flex;align-items:center;gap:8px;font-weight:normal;margin-top:14px"><input id="autoUp" type="checkbox" style="width:auto;padding:0"> Upload automatically after each save</label>
   <label style="margin-top:18px">Recently uploaded</label><div id="qDone"></div>
+  <label style="display:flex;align-items:center;gap:8px;font-weight:normal;margin-top:18px"><input id="autoUp" type="checkbox" style="width:auto;padding:0"> Upload automatically after each save</label>
+  <div style="text-align:center;margin-top:22px"><a id="logout" class="hidden" style="color:#5B2A4E;text-decoration:underline;cursor:pointer;font-size:14px">Not you? Sign out</a></div>
 </main>
 
-<main id="ordersView" class="hidden"><label for="ordDate">Orders for date</label><input id="ordDate" type="date"><div id="ordList"></div></main>
+<main id="ordersView" class="hidden">
+  <div class="finder" style="margin-top:4px"><input id="ordQ" type="text" placeholder="Find an order: BW-0031 or phone" autocomplete="off"><button id="ordFind" class="btn primary" type="button">Find</button></div>
+  <div id="ordFound"></div>
+  <div class="datebar"><div class="nbtn" id="ordPrev">‹</div><input id="ordDate" type="date"><div class="nbtn" id="ordNext">›</div></div>
+  <div id="ordSum" class="gscroll"></div>
+  <div id="ordTot" class="osum2"></div>
+  <div id="ordList"></div>
+</main>
 
 <main id="stockView" class="hidden">
   <div id="stockMain">
@@ -353,12 +398,12 @@
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function getQ() { return jget('bw_queue', []); }
   function setQ(q) { jset('bw_queue', q); renderBar(); }
-  var syncing = false, toastT = null, userName = '';
+  var syncing = false, toastT = null, userName = '', lastTab = 'new';
   function toast(t) { var el = $('toast'); el.textContent = t; show(el, true); clearTimeout(toastT); toastT = setTimeout(function () { show(el, false); }, 4000); }
   function todayLocal() { var d = new Date(), m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
   function enqueue(fn, data, label) {
     var q = getQ(); q.push({ id: uid(), fn: fn, data: data, label: label, t: Date.now(), status: 'waiting', error: '' }); setQ(q);
-    if (load('bw_auto') === '1') syncNow();
+    if (load('bw_auto') === '1') syncNow(false, true);
   }
   function pendingQty(code) {
     var n = 0;
@@ -371,38 +416,59 @@
   }
   function effBal(it) { return it.bal - pendingQty(it.code); }
   function renderBar() {
-    var q = getQ(), w = q.filter(function (x) { return x.status === 'waiting'; }).length, f = q.length - w, bar = $('syncBar');
-    show(bar, !!cfg);
-    bar.classList.toggle('bad', f > 0);
-    bar.classList.toggle('ok', q.length === 0);
-    var t = syncing ? 'Uploading… please wait' : !q.length ? 'All entries uploaded ✔' : (w ? w + (w > 1 ? ' entries' : ' entry') + ' waiting to upload' : '') + (f ? (w ? ' · ' : '') + f + ' failed' : '');
-    $('syncTxt').textContent = t;
-    $('syncBtn').disabled = syncing || w === 0;
+    var q = getQ(), w = q.filter(function (x) { return x.status === 'waiting'; }).length, f = q.length - w, up = $('upBtn');
+    show(up, !!cfg && (q.length > 0 || syncing));
+    up.classList.toggle('bad', f > 0 && w === 0 && !syncing);
+    $('upTxt').textContent = syncing ? 'Uploading…' : w ? 'Upload ' + w : '⚠ ' + f + ' failed';
+    up.disabled = syncing;
+    show($('detBtn'), !!cfg);
     if (!$('queueView').classList.contains('hidden')) renderQueue();
   }
   function addDone(label, ref) { var d = jget('bw_done', []); d.unshift({ label: label, ref: ref, t: Date.now() }); jset('bw_done', d.slice(0, 30)); }
-  function syncNow() {
+  var runLog = [];
+  function showUploadSummary(log) {
+    var okN = log.filter(function (r) { return r.ok; }).length, bad = log.length - okN, b = $('sheetBody'); b.innerHTML = '';
+    b.appendChild(mk('div', bad ? 'Upload finished' : 'Uploaded to Google Sheet ✔', 'sheet-t'));
+    b.appendChild(mk('div', okN + ' saved' + (bad ? ' · ' + bad + ' could not be saved' : ''), 'icode'));
+    log.forEach(function (r) {
+      var row = mk('div', null, 'opt cur'), left = mk('span', r.label); left.style.cssText = 'flex:1;min-width:0;color:#2a2328';
+      if (!r.ok) { var er = mk('small', r.error, 'gtag'); er.style.color = '#b3261e'; left.appendChild(er); }
+      var right = mk('b', r.ok ? r.ref : 'Failed'); right.style.cssText = 'margin-left:10px;white-space:nowrap;color:' + (r.ok ? '#1f7a4d' : '#b3261e');
+      row.appendChild(left); row.appendChild(right); b.appendChild(row);
+    });
+    if (bad) { var rv = mk('div', 'Review the failed entries', 'opt'); rv.style.color = '#5B2A4E'; rv.style.fontWeight = '700'; rv.onclick = function () { closeSheet(); showQueue(); }; b.appendChild(rv); }
+    var dn = mk('div', 'Done', 'pbtn'); dn.style.cssText = 'text-align:center;margin-top:14px;padding:12px'; dn.onclick = closeSheet; b.appendChild(dn);
+    show($('sheet'), true);
+  }
+  function syncNow(cont, quiet) {
     if (syncing) return;
     var todo = getQ().filter(function (x) { return x.status === 'waiting'; });
     if (!todo.length) return;
+    if (!cont) runLog = [];
     syncing = true; renderBar();
     var batch = todo.slice(0, 6);
     google.script.run.withSuccessHandler(function (r) {
       syncing = false;
       if (!r.ok) { renderBar(); toast(r.error || 'Upload failed.'); return; }
-      var q = getQ(), okN = 0, badN = 0;
+      var q = getQ(), progressed = 0;
       r.results.forEach(function (x) {
         var it = q.filter(function (i) { return i.id === x.id; })[0];
         if (!it) return;
-        if (x.r && x.r.ok) { okN++; addDone(it.label, x.r.orderNo || x.r.retId || x.r.exId || x.r.payId || 'OK'); q = q.filter(function (i) { return i.id !== x.id; }); }
-        else { badN++; it.status = 'failed'; it.error = (x.r && x.r.error) || 'Unknown error'; }
+        progressed++;
+        if (x.r && x.r.ok) {
+          var ref = x.r.orderNo || x.r.retId || x.r.exId || x.r.payId || 'OK';
+          addDone(it.label, ref); runLog.push({ ok: true, label: it.label, ref: ref });
+          q = q.filter(function (i) { return i.id !== x.id; });
+        } else {
+          it.status = 'failed'; it.error = (x.r && x.r.error) || 'Unknown error';
+          runLog.push({ ok: false, label: it.label, error: it.error });
+        }
       });
       setQ(q);
-      if (q.some(function (x) { return x.status === 'waiting'; }) && okN + badN > 0) { syncNow(); return; }
+      if (q.some(function (x) { return x.status === 'waiting'; }) && progressed > 0) { syncNow(true, quiet); return; }
       loadStock();
       if (!$('ordersView').classList.contains('hidden')) loadOrders();
-      var left = q.filter(function (x) { return x.status === 'failed'; }).length;
-      toast(left ? 'Upload finished. ' + left + ' entry could not be saved – tap View.' : 'Uploaded to Google Sheet ✔');
+      if (quiet && runLog.every(function (r) { return r.ok; })) toast('Uploaded to Google Sheet ✔'); else showUploadSummary(runLog);
     }).withFailureHandler(function () {
       syncing = false; renderBar(); toast('No connection. Your entries are safe on this phone – try again later.');
     }).syncBatch(pin, batch.map(function (x) { return { id: x.id, fn: x.fn, data: x.data }; }));
@@ -418,7 +484,7 @@
       var row = document.createElement('div'); row.className = 'qrow';
       if (x.status === 'failed') {
         qBtn(row, 'Retry', function () { var q2 = getQ(); q2.forEach(function (i) { if (i.id === x.id) { i.status = 'waiting'; i.error = ''; } }); setQ(q2); });
-        if (x.fn === 'saveOrder' && !x.data.editOrderNo) qBtn(row, 'Fix order', function () { fixOrder(x); });
+        if (x.fn === 'saveOrder') qBtn(row, 'Fix order', function () { fixOrder(x); });
       }
       qBtn(row, 'Delete', function () { if (confirm('Delete this entry from the phone? It will NOT be saved to Google Sheet.')) setQ(getQ().filter(function (i) { return i.id !== x.id; })); });
       c.appendChild(row); box.appendChild(c);
@@ -426,7 +492,7 @@
     var d = $('qDone'); d.innerHTML = '';
     var dl = jget('bw_done', []);
     if (!dl.length) d.innerHTML = '<p class="hint">No uploads yet.</p>';
-    dl.forEach(function (x) { d.appendChild(line(x.ref + ' · ' + x.label)); });
+    dl.forEach(function (x) { d.appendChild(line(x.ref + ' · ' + x.label + ' · ' + new Date(x.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))); });
   }
   function showQueue() {
     Object.keys(VIEWS).forEach(function (k) { $(VIEWS[k][0]).classList.remove('on'); show($(VIEWS[k][1]), false); });
@@ -442,6 +508,7 @@
     $('charge').value = o.charge; if (o.free === 'Yes') $('freeChip').click();
     $('items').innerHTML = ''; o.items.forEach(function (it) { addItem(it); });
     if (o.pay) { $('payToggle').click(); $('payAmt').value = o.pay.amount; pickChip('payVia', o.pay.via); }
+    if (o.editOrderNo) { editing = o.editOrderNo; updatePayBox(); $('editNo').textContent = o.editOrderNo; show($('editBar'), true); }
     recalc(); window.scrollTo(0, 0);
   }
 
@@ -506,8 +573,8 @@
     var av = document.createElement('small'); av.style.display = 'block';
     var sel = document.createElement('input'); sel.type = 'text'; sel.placeholder = 'Type product name or code…'; sel.autocomplete = 'off';
     var sug = document.createElement('div'); sug.className = 'sugg hidden';
-    function showSug() {
-      var q = sel.value.trim().toLowerCase(); sug.innerHTML = '';
+    function showSug(qq) {
+      var q = (typeof qq === 'string') ? qq : sel.value.trim().toLowerCase(); sug.innerHTML = '';
       var m = cfg.items.filter(function (it) { return (it.code + ' ' + it.name).toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
       m.forEach(function (it) {
         var lab = it.code + (it.name ? ' – ' + it.name : '');
@@ -524,7 +591,10 @@
       var ex = cfg.items.filter(function (it) { return it.code.toLowerCase() === t; })[0];
       wrap.dataset.code = ex ? ex.code : ''; av.textContent = ex ? 'In stock: ' + effBal(ex) : ''; showSug();
     };
-    sel.onfocus = showSug;
+    sel.onfocus = function () {
+      if (wrap.dataset.code) { sel.select(); showSug(wrap.dataset.code.replace(/-[^-]*$/, '').toLowerCase()); }   // an item is already chosen: show its other sizes
+      else showSug();
+    };
     pick.appendChild(sel); pick.appendChild(av); pick.appendChild(sug);
     var row = document.createElement('div'); row.className = 'row';
     var d1 = document.createElement('div'), d2 = document.createElement('div');
@@ -550,15 +620,19 @@
     return { items: t, dc: dc, payable: t + dc };
   }
   function payActive() { return payOpen && mode === 'Pick & Drop COD' && !editing; }
+  var MODE_LBL = { 'Fonepay': 'Paid via Fonepay', 'Bank Transfer': 'Paid via Bank', 'Cash': 'Cash received' };
   function recalc() {
     var p = parts();
     var paid = payActive() ? (Number($('payAmt').value) || 0) : 0;
     $('total').textContent = money(p.payable);
+    $('totLbl').textContent = MODE_LBL[mode] || (paid > 0 ? 'Order total' : 'Collect on delivery');
+    $('totalBox').classList.toggle('paidbox', !!MODE_LBL[mode]);
     $('totalNote').textContent = p.dc ? 'Items ' + money(p.items) + ' + delivery ' + money(p.dc) : '';
     show($('balBox'), paid > 0);
     $('balAmt').textContent = money(Math.max(0, p.payable - paid));
   }
   function updatePayBox() {
+    var online = (mode === 'Fonepay' || mode === 'Bank Transfer'); show($('txnBox'), online); if (!online) $('txn').value = '';
     var ok = mode === 'Pick & Drop COD' && !editing;
     show($('boxPay'), ok);
     if (!ok) { payOpen = false; show($('payFields'), false); $('payToggle').classList.remove('on'); }
@@ -650,65 +724,106 @@
     var pp2 = parts(), paidNow = o.pay ? Number(o.pay.amount) : 0;
     enqueue('saveOrder', o, (editing ? 'Edit ' + editing : 'Order') + ' · ' + o.customer + ' · ' + money(pp2.payable));
     $('doneNo').textContent = 'Not uploaded yet';
-    $('doneTotal').textContent = o.items.length + (o.items.length > 1 ? ' items · ' : ' item · ') + money(pp2.payable) + (paidNow > 0 ? ' · advance ' + money(paidNow) + ' · balance ' + money(pp2.payable - paidNow) : '');
+    $('doneTotal').textContent = o.items.length + (o.items.length > 1 ? ' items · ' : ' item · ') + money(pp2.payable) + (MODE_LBL[o.mode] ? ' · ' + MODE_LBL[o.mode].toLowerCase() : '') + (paidNow > 0 ? ' · advance ' + money(paidNow) + ' · balance ' + money(pp2.payable - paidNow) : '');
     show($('formBody'), false); show($('savebar'), false); show($('doneBox'), true);
     window.scrollTo(0, 0);
   }
 
   var STATUSES = ['Pending', 'Packed', 'Dispatched', 'Delivered'];
   function line(t) { var p = document.createElement('p'); p.textContent = t; return p; }
+  var SCOL = { Pending: '#c58a00', Packed: '#3b6fd4', Dispatched: '#5B2A4E', Delivered: '#1f7a4d' };
+  var PAID_MODES = { 'Fonepay': 'Fonepay', 'Bank Transfer': 'Bank', 'Cash': 'Cash' };
+  var ordFilter = 'all', curOrders = [], curDate = '';
+  function parseItem(t) { var m = /^(\d+)\s×\s(\S+)\s?(.*)$/.exec(t); return m ? { q: m[1], code: m[2], name: m[3] } : { q: '', code: t, name: '' }; }
+  function payableOf(o) { return o.total + ((o.charge && !o.free) ? o.charge : 0); }
+  function itemsBlock(list) {
+    var its = mk('div', null, 'oitems');
+    list.forEach(function (t) {
+      var p = parseItem(t), r = mk('div', null, 'oit'); r.appendChild(mk('b', p.q ? p.q + '×' : ''));
+      var d = mk('span', p.name || p.code); if (p.name) d.appendChild(mk('small', p.code)); r.appendChild(d); its.appendChild(r);
+    });
+    return its;
+  }
   function card(o) {
-    var c = document.createElement('div'); c.className = 'card';
-    var hd = document.createElement('h3'); hd.textContent = o.orderNo + ' · ' + o.customer + (o.status === 'Returned' ? '  ↩ RETURNED' : ''); c.appendChild(hd);
-    c.appendChild(line('Phone: ' + (o.phone || '-') + '  |  Address: ' + (o.address || '-')));
-    c.appendChild(line('Pack: ' + o.items.join(', ')));
-    c.appendChild(line('Delivery: ' + (o.delivery || '-') + ' · ' + o.mode));
-    c.appendChild(line('Items ' + money(o.total) + (o.charge ? (o.free ? ' · free delivery (Bellaz pays ' + money(o.charge) + ')' : ' + delivery ' + money(o.charge) + ' = collect ' + money(o.total + o.charge)) : '')));
-    var payable = o.total + ((o.charge && !o.free) ? o.charge : 0);
-    if (o.paid > 0) {
-      var pl = line('Paid in advance ' + money(o.paid) + ' → balance Pick & Drop collects ' + money(Math.max(0, payable - o.paid)));
-      pl.style.fontWeight = 'bold'; pl.style.color = '#1f7a4d'; c.appendChild(pl);
-    }
+    var c = mk('div', null, 'ocard s-' + o.status), pay = payableOf(o), adv = o.paid || 0, paidMode = PAID_MODES[o.mode];
+    var pendEdit = getQ().filter(function (x) { return x.fn === 'saveOrder' && x.data.editOrderNo === o.orderNo; })[0];
     var pend = 0; getQ().forEach(function (x) { if (x.fn === 'addPayment' && x.data.orderNo === o.orderNo) pend += Number(x.data.amount) || 0; });
-    if (pend > 0) { var pq = line('+ ' + money(pend) + ' advance waiting to upload'); pq.style.color = '#8a6d00'; pq.style.fontWeight = 'bold'; c.appendChild(pq); }
-    var st = document.createElement('div'); st.className = 'st';
+    var top = mk('div', null, 'otop'), id = mk('div'); id.appendChild(mk('div', o.customer, 'oname'));
+    var sub = mk('div', null, 'osub'); sub.appendChild(document.createTextNode(o.orderNo + ' · '));
+    if (o.phone) { var a = mk('a', o.phone); a.href = 'tel:' + o.phone; sub.appendChild(a); } else sub.appendChild(document.createTextNode('no phone'));
+    if (o.status === 'Returned') { var rt = mk('b', '  ↩ RETURNED'); rt.style.color = '#b3261e'; sub.appendChild(rt); }
+    id.appendChild(sub);
+    var ed = mk('div', '✎ Edit', 'ebtn'); ed.onclick = function () { if (pendEdit) fixOrder(pendEdit); else startEdit(o.orderNo); };
+    top.appendChild(id); top.appendChild(ed); c.appendChild(top);
+    if (pendEdit) { var pe = mk('div', '✎ Your changes are waiting to upload', 'osub'); pe.style.cssText = 'color:#8a6d00;font-weight:700;margin-top:6px'; c.appendChild(pe); }
+    if (o.address) c.appendChild(mk('div', '📍 ' + o.address, 'oaddr'));
+    c.appendChild(itemsBlock(o.items));
+
+    var row = mk('div', null, 'opayrow');
+    if (paidMode) row.appendChild(mk('span', '✔ Paid · ' + paidMode + ' · ' + money(pay), 'opill p-paid'));
+    else row.appendChild(mk('span', 'Collect ' + money(Math.max(0, pay - adv)), 'opill p-cod'));
+    var meta = 'Items ' + money(o.total) + (o.charge ? (o.free ? ' · free delivery' : ' + delivery ' + money(o.charge)) : '') + ' · ' + (o.delivery || '-');
+    if (!paidMode && adv > 0) meta += ' · advance ' + money(adv) + ' paid';
+    row.appendChild(mk('div', meta, 'ometa')); c.appendChild(row);
+    if (pend > 0) { var pq = mk('div', '+ ' + money(pend) + ' advance waiting to upload', 'osub'); pq.style.cssText = 'color:#8a6d00;font-weight:700;margin-top:6px'; c.appendChild(pq); }
+
+    var st = mk('div', null, 'ostat');
+    function paintStat() {
+      c.className = 'ocard s-' + o.status;
+      Array.prototype.forEach.call(st.children, function (x) { var on = x.textContent === o.status; x.className = on ? 'on' : ''; x.style.background = on ? SCOL[o.status] : ''; });
+      drawOrdSum();
+    }
     STATUSES.forEach(function (s) {
-      var b = document.createElement('div'); b.className = 'chip' + (o.status === s ? ' on' : ''); b.textContent = s;
+      var b = mk('div', s);
       b.onclick = function () {
-        var prevOn = Array.prototype.filter.call(st.children, function (x) { return x.classList.contains('on'); })[0];
-        Array.prototype.forEach.call(st.children, function (x) { x.classList.remove('on'); }); b.classList.add('on');
-        var undo = function (m) { b.classList.remove('on'); if (prevOn) prevOn.classList.add('on'); alert(m); };
-        google.script.run.withSuccessHandler(function (r) { if (!r.ok) undo(r.error); })
+        if (o.status === s) return;
+        var prev = o.status; o.status = s; paintStat();
+        var undo = function (m) { o.status = prev; paintStat(); alert(m); };
+        google.script.run.withSuccessHandler(function (r) { if (!r.ok) undo(r.error); else { var c2 = jget('bw_ordc', {}); c2[curDate] = curOrders; jset('bw_ordc', c2); } })
           .withFailureHandler(function () { undo('No connection. Status was not changed.'); }).setStatus(pin, o.orderNo, s);
       };
       st.appendChild(b);
     });
-    var eb = document.createElement('div'); eb.className = 'chip'; eb.textContent = 'Edit'; eb.style.fontWeight = 'bold';
-    eb.onclick = function () { startEdit(o.orderNo); };
-    st.appendChild(eb);
-    if (o.mode === 'Pick & Drop COD' && o.status !== 'Returned' && payable - (o.paid || 0) - pend > 0) {
-      var pb = document.createElement('div'); pb.className = 'chip'; pb.textContent = 'Add payment'; pb.style.fontWeight = 'bold';
-      pb.onclick = function () { payPanel(c, o, payable); };
-      st.appendChild(pb);
+    c.appendChild(st);
+    Array.prototype.forEach.call(st.children, function (x) { var on = x.textContent === o.status; x.className = on ? 'on' : ''; x.style.background = on ? SCOL[o.status] : ''; });
+    if (!paidMode && o.status !== 'Returned' && o.status !== 'Delivered' && pay - adv - pend > 0) {
+      var ap = mk('div', '+ Add advance payment', 'alink'); ap.onclick = function () { payPanel(c, o, pay); }; c.appendChild(ap);
     }
-    c.appendChild(st); return c;
+    return c;
+  }
+  function drawOrdSum() {
+    var sum = $('ordSum'); sum.innerHTML = '';
+    var cnt = { all: curOrders.length, Pending: 0, Packed: 0, Dispatched: 0, Delivered: 0, Returned: 0 }, money0 = 0;
+    curOrders.forEach(function (o) { cnt[o.status] = (cnt[o.status] || 0) + 1; if (o.status !== 'Returned') money0 += payableOf(o); });
+    var defs = [['all', 'All']].concat(STATUSES.map(function (s) { return [s, s]; })); if (cnt.Returned) defs.push(['Returned', 'Returned']);
+    defs.forEach(function (d) {
+      var c = mk('div', d[1] + ' ' + (cnt[d[0]] || 0), 'chip' + (ordFilter === d[0] ? ' on' : ''));
+      c.onclick = function () { ordFilter = d[0]; drawOrders($('ordList'), curOrders, curDate); };
+      sum.appendChild(c);
+    });
+    $('ordTot').textContent = curOrders.length ? curOrders.length + (curOrders.length === 1 ? ' order' : ' orders') + ' · ' + money(money0) + ' total' : '';
   }
   function drawOrders(box, orders, date, note) {
-    box.innerHTML = '';
-    getQ().forEach(function (x) {
+    curOrders = orders; curDate = date; drawOrdSum(); box.innerHTML = '';
+    if (ordFilter === 'all' || ordFilter === 'Pending') getQ().forEach(function (x) {
       if (x.fn !== 'saveOrder' || x.data.editOrderNo || x.data.date !== date) return;
-      var c = document.createElement('div'); c.className = 'card'; c.style.background = '#fffbea'; c.style.borderColor = '#e0b100';
-      var hd = document.createElement('h3'); hd.textContent = 'Not uploaded yet · ' + x.data.customer; c.appendChild(hd);
-      c.appendChild(line('Pack: ' + x.data.items.map(function (i) { return i.qty + ' × ' + i.code; }).join(', ')));
-      c.appendChild(line(x.label)); box.appendChild(c);
+      var c = mk('div', null, 'ocard unsent'), top = mk('div', null, 'otop'), id = mk('div');
+      id.appendChild(mk('div', x.data.customer, 'oname')); id.appendChild(mk('div', 'Not uploaded yet · ' + x.label.split(' · ').pop(), 'osub'));
+      var ed = mk('div', '✎ Edit', 'ebtn'); ed.onclick = function () { fixOrder(x); };
+      top.appendChild(id); top.appendChild(ed); c.appendChild(top);
+      c.appendChild(itemsBlock(x.data.items.map(function (i) { var it0 = cfg.items.filter(function (z) { return z.code === i.code; })[0]; return i.qty + ' × ' + i.code + (it0 && it0.name ? ' ' + it0.name : ''); })));
+      var dl = mk('div', 'Delete', 'alink'); dl.style.color = '#b3261e';
+      dl.onclick = function () { if (confirm('Delete this order from the phone? It has not been saved to Google Sheet.')) { setQ(getQ().filter(function (i) { return i.id !== x.id; })); drawOrders(box, orders, date, note); } };
+      c.appendChild(dl); box.appendChild(c);
     });
-    orders.forEach(function (o) { box.appendChild(card(o)); });
-    if (!box.children.length) box.innerHTML = '<p>No orders on this date.</p>';
-    if (note) { var n = document.createElement('p'); n.className = 'hint'; n.textContent = note; box.appendChild(n); }
+    var shown = orders.filter(function (o) { return ordFilter === 'all' || o.status === ordFilter; });
+    shown.forEach(function (o) { box.appendChild(card(o)); });
+    if (!box.children.length) box.appendChild(mk('div', orders.length ? 'No ' + ordFilter.toLowerCase() + ' orders.' : 'No orders on this date.', 'empty'));
+    if (note) box.appendChild(mk('p', note, 'hint'));
   }
   function loadOrders() {
     var box = $('ordList'), date = $('ordDate').value, cache = jget('bw_ordc', {});
-    if (cache[date]) drawOrders(box, cache[date], date, 'Updating…'); else box.innerHTML = '<p>Loading…</p>';
+    if (cache[date]) drawOrders(box, cache[date], date, 'Updating…'); else { box.innerHTML = '<p>Loading…</p>'; $('ordSum').innerHTML = ''; $('ordTot').textContent = ''; }
     google.script.run.withSuccessHandler(function (r) {
       if ($('ordDate').value !== date) return;
       if (!r.ok) { box.textContent = r.error; return; }
@@ -718,8 +833,13 @@
       if (cache[date]) drawOrders(box, cache[date], date, 'Offline – showing the last saved list.'); else box.textContent = 'No connection.';
     }).getOrders(pin, date);
   }
+  function shiftDate(str, n) {
+    var p = (str || todayLocal()).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2] + n), m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  }
   var VIEWS = { 'new': ['tabNew', 'formView'], 'orders': ['tabOrders', 'ordersView'], 'stock': ['tabStock', 'stockView'], 'ret': ['tabReturn', 'returnView'], 'ex': ['tabExchange', 'exchangeView'] };
   function tab(w) {
+    lastTab = w;
     Object.keys(VIEWS).forEach(function (k) { $(VIEWS[k][0]).classList.toggle('on', k === w); show($(VIEWS[k][1]), k === w); });
     show($('queueView'), false); if (w !== 'stock') { show($('gPanel'), false); show($('stockMain'), true); }
     show($('savebar'), w === 'new' && !$('formBody').classList.contains('hidden'));
@@ -1177,9 +1297,33 @@
     if (n) { alert('You have ' + n + ' entries that are not uploaded yet. Please upload them first.'); return; }
     store('bw_pin', null); store('bw_cfg', null); location.reload();
   };
+  $('ordFind').onclick = function () {
+    var box = $('ordFound'), q = $('ordQ').value.trim(); box.innerHTML = '';
+    if (!q) return;
+    box.innerHTML = '<p>Searching…</p>';
+    google.script.run.withSuccessHandler(function (r) {
+      box.innerHTML = '';
+      if (!r.ok) { box.textContent = r.error; return; }
+      if (!r.orders.length) { box.innerHTML = '<p>No orders found.</p>'; return; }
+      var close = mk('div', 'Clear results', 'alink'); close.onclick = function () { box.innerHTML = ''; $('ordQ').value = ''; }; 
+      r.orders.forEach(function (o) {
+        var c = mk('div', null, 'ocard'), top = mk('div', null, 'otop'), id = mk('div');
+        id.appendChild(mk('div', o.customer, 'oname')); id.appendChild(mk('div', o.orderNo + ' · ' + o.date, 'osub'));
+        var e = mk('div', '✎ Edit', 'ebtn'); e.onclick = function () { startEdit(o.orderNo); };
+        top.appendChild(id); top.appendChild(e); c.appendChild(top);
+        c.appendChild(itemsBlock(o.lines.map(function (l) { return l.qty + ' × ' + l.code + (l.name ? ' ' + l.name : ''); })));
+        box.appendChild(c);
+      });
+      box.appendChild(close);
+    }).withFailureHandler(function () { box.textContent = 'No connection.'; }).findOrders(pin, q);
+  };
+  $('ordPrev').onclick = function () { $('ordDate').value = shiftDate($('ordDate').value, -1); loadOrders(); };
+  $('ordNext').onclick = function () { $('ordDate').value = shiftDate($('ordDate').value, 1); loadOrders(); };
+  $('ordQ').onkeydown = function (e) { if (e.key === 'Enter') $('ordFind').click(); };
   $('gManage').onclick = function () { openManage(); };
   $('sheetBg').onclick = closeSheet;
-  $('syncBtn').onclick = syncNow; $('qUpload').onclick = syncNow; $('syncView').onclick = showQueue;
+  $('upBtn').onclick = function () { if (getQ().some(function (x) { return x.status === 'waiting'; })) syncNow(); else showQueue(); };
+  $('detBtn').onclick = showQueue; $('qUpload').onclick = function () { syncNow(); }; $('qBack').onclick = function () { tab(lastTab); };
   $('autoUp').onchange = function () { store('bw_auto', this.checked ? '1' : '0'); };
   $('addItem').onclick = function () { addItem(); };
   $('charge').oninput = recalc;
