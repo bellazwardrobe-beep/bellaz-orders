@@ -162,7 +162,7 @@
   .nbtn { width:42px; height:42px; flex:0 0 42px; border-radius:12px; background:#fff; border:1px solid #d9d9d9; display:flex; align-items:center; justify-content:center; font-size:22px; color:#5B2A4E; cursor:pointer; }
   .ocard { background:#fff; border-radius:16px; padding:12px 14px; margin-top:10px; box-shadow:0 1px 3px rgba(60,20,50,.07), 0 6px 16px rgba(60,20,50,.05); border-left:5px solid #d9c9d4; }
   .ocard.s-Pending { border-left-color:#e0a800; } .ocard.s-Packed { border-left-color:#3b6fd4; }
-  .ocard.s-Dispatched { border-left-color:#5B2A4E; } .ocard.s-Delivered { border-left-color:#1f7a4d; } .ocard.s-Returned { border-left-color:#b3261e; }
+  .ocard.s-Dispatched { border-left-color:#5B2A4E; } .ocard.s-Delivered { border-left-color:#1f7a4d; } .ocard.s-Returned { border-left-color:#b3261e; } .ocard.s-Cancelled { border-left-color:#757575; }
   .ocard.unsent { background:#fffbea; border:1px dashed #e0b100; border-left:5px solid #e0b100; }
   .otop { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
   .oname { font-weight:800; font-size:16px; color:#2a2328; line-height:1.2; }
@@ -176,7 +176,7 @@
   .opill { font-weight:800; font-size:13.5px; border-radius:999px; padding:6px 12px; white-space:nowrap; }
   .p-paid { background:#e3f4ea; color:#1f7a4d; } .p-cod { background:#fff1d6; color:#8a5a00; }
   .ometa { font-size:12px; color:#8b7d87; flex:1; min-width:140px; text-align:right; }
-  .ostat { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:10px; }
+  .ostat { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; margin-top:10px; }
   .ostat div { text-align:center; padding:8px 2px; border-radius:9px; border:1px solid #e2d6dd; font-size:12.5px; color:#6b5d66; cursor:pointer; }
   .ostat div.on { color:#fff; border-color:transparent; font-weight:700; }
   .alink { display:inline-block; margin-top:9px; font-size:13px; font-weight:700; color:#5B2A4E; cursor:pointer; }
@@ -390,7 +390,7 @@
 
   function $(id) { return document.getElementById(id); }
   function show(el, on) { el.classList[on ? 'remove' : 'add']('hidden'); }
-  function uid() { return (window.crypto && window.crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
+  function uid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
   function money(n) { return 'Rs ' + Number(n || 0).toLocaleString('en-IN'); }
   function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
   function load(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -731,9 +731,9 @@
     window.scrollTo(0, 0);
   }
 
-  var STATUSES = ['Pending', 'Packed', 'Dispatched', 'Delivered'];
+  var STATUSES = ['Pending', 'Packed', 'Dispatched', 'Delivered', 'Cancelled'];
   function line(t) { var p = document.createElement('p'); p.textContent = t; return p; }
-  var SCOL = { Pending: '#c58a00', Packed: '#3b6fd4', Dispatched: '#5B2A4E', Delivered: '#1f7a4d' };
+  var SCOL = { Pending: '#c58a00', Packed: '#3b6fd4', Dispatched: '#5B2A4E', Delivered: '#1f7a4d', Cancelled: '#757575' };
   var PAID_MODES = { 'Fonepay': 'Fonepay', 'Bank Transfer': 'Bank', 'Cash': 'Cash' };
   var ordFilter = 'all', curOrders = [], curDate = '';
   function parseItem(t) { var m = /^(\d+)\s×\s(\S+)\s?(.*)$/.exec(t); return m ? { q: m[1], code: m[2], name: m[3] } : { q: '', code: t, name: '' }; }
@@ -795,8 +795,8 @@
   }
   function drawOrdSum() {
     var sum = $('ordSum'); sum.innerHTML = '';
-    var cnt = { all: curOrders.length, Pending: 0, Packed: 0, Dispatched: 0, Delivered: 0, Returned: 0 }, money0 = 0;
-    curOrders.forEach(function (o) { cnt[o.status] = (cnt[o.status] || 0) + 1; if (o.status !== 'Returned') money0 += payableOf(o); });
+    var cnt = { all: curOrders.length, Pending: 0, Packed: 0, Dispatched: 0, Delivered: 0, Returned: 0, Cancelled: 0 }, money0 = 0;
+    curOrders.forEach(function (o) { cnt[o.status] = (cnt[o.status] || 0) + 1; if (o.status !== 'Returned' && o.status !== 'Cancelled') money0 += payableOf(o); });
     var defs = [['all', 'All']].concat(STATUSES.map(function (s) { return [s, s]; })); if (cnt.Returned) defs.push(['Returned', 'Returned']);
     defs.forEach(function (d) {
       var c = mk('div', d[1] + ' ' + (cnt[d[0]] || 0), 'chip' + (ordFilter === d[0] ? ' on' : ''));
