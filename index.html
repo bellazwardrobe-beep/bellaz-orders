@@ -52,7 +52,7 @@
   #savebar { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); padding:10px 14px; }
   #savebar .inner { max-width:560px; margin:0 auto; }
   .overlay { position:fixed; inset:0; background:rgba(255,255,255,.8); display:flex; align-items:center; justify-content:center; font-weight:bold; color:var(--plum); }
-  .pick{position:relative}.sugg{position:absolute;left:0;right:0;top:100%;z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;max-height:230px;overflow:auto;box-shadow:0 6px 16px rgba(0,0,0,.12)}.sugg div{padding:12px;border-bottom:1px solid #eee}
+  .pick{position:relative}.sugg{position:absolute;left:0;right:0;top:100%;z-index:12;background:#fff;border:1px solid var(--line);border-radius:10px;max-height:230px;overflow:auto;box-shadow:0 6px 16px rgba(0,0,0,.14)}.sugg div{padding:12px;border-bottom:1px solid #eee;cursor:pointer}.sugg div:hover{background:#faf7f9}
   .tabs{display:flex;background:#fff;border-bottom:1px solid var(--line)}.tabs div{flex:1;text-align:center;padding:12px;font-weight:bold;color:var(--muted);cursor:pointer}.tabs div.on{color:var(--plum);border-bottom:3px solid var(--plum)}
   .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.card h3{margin:0 0 4px;font-size:16px}.card p{margin:3px 0;font-size:14px}.st{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.st .chip{padding:8px 12px;font-size:13px}
   .tabs div{font-size:13px;padding:12px 2px}
@@ -231,14 +231,15 @@
 
     <div id="pndLocFields">
       <div class="two">
-        <div>
+        <div class="pick">
           <label for="pndBranch">Destination Branch</label>
-          <select id="pndBranch"></select>
+          <input id="pndBranch" type="text" autocomplete="off" placeholder="Type branch e.g. Kathmandu…">
+          <div id="pndBranchSugg" class="sugg hidden"></div>
         </div>
-        <div>
+        <div class="pick">
           <label for="pndArea">Area / City</label>
-          <input id="pndArea" list="pndAreaList" type="text" autocomplete="off" placeholder="Choose or type area…">
-          <datalist id="pndAreaList"></datalist>
+          <input id="pndArea" type="text" autocomplete="off" placeholder="Type or pick area…">
+          <div id="pndAreaSugg" class="sugg hidden"></div>
         </div>
       </div>
       <div class="two">
@@ -422,9 +423,10 @@
 </script>
 <script>
 (function () {
-  var cfg = null, pin = '', source = '', mode = '', delivery = '', requestId = '', editing = null, freeDel = false, payOpen = false, payType = '', payVia = '';
+  var cfg = null, pin = '', source = '', mode = '', delivery = '', requestId = '', editing = null, freeDel = false, payOpen = false, payType = '', payVia = '', chargeTouched = false;
   var SHORT = { 'Bank Transfer': 'Bank', 'Pick & Drop COD': 'P&D COD', 'Customer pickup': 'Pickup' };
   var PAY_TYPES = ['Booking advance', 'Half payment', 'Delivery charge only'], PAY_VIA = ['Fonepay', 'Bank Transfer', 'Cash'];
+  var BRANCH_RATES = { 'KATHMANDU VALLEY': 100 };
 
   function $(id) { return document.getElementById(id); }
   function show(el, on) { el.classList[on ? 'remove' : 'add']('hidden'); }
@@ -546,8 +548,8 @@
     $('txn').value = o.txn; $('charge').value = o.charge; $('date').value = o.date; $('note').value = o.note;
     var pickChip = function (id, v) { Array.prototype.forEach.call($(id).children, function (c) { if (c.dataset.v === v) c.click(); }); };
     pickChip('sourceChips', o.source); pickChip('delChips', o.delivery); pickChip('modeChips', o.mode);
-    if (o.delivery === 'Pick & Drop') initPndDropdowns(o.pndBranch || 'KATHMANDU VALLEY', o.pndArea || o.address || '');
-    $('charge').value = o.charge; if (o.free === 'Yes') $('freeChip').click();
+    if (o.delivery === 'Pick & Drop') initPndDropdowns(o.pndBranch || 'KATHMANDU VALLEY', o.pndArea || o.address || '', true);
+    $('charge').value = o.charge; chargeTouched = !!o.charge; if (o.free === 'Yes') $('freeChip').click();
     $('items').innerHTML = ''; o.items.forEach(function (it) { addItem(it); });
     if (o.pay) { $('payToggle').click(); $('payAmt').value = o.pay.amount; pickChip('payVia', o.pay.via); }
     if (o.editOrderNo) { editing = o.editOrderNo; updatePayBox(); $('editNo').textContent = o.editOrderNo; show($('editBar'), true); }
@@ -570,7 +572,7 @@
         if (!r.config.groups) { r.config.groups = cfg.groups; gstate.outdated = true; }
         else if (load('bw_gdirty') === '1') r.config.groups = cfg.groups;
         cfg = r.config; G(); userName = r.name; jset('bw_cfg', { name: r.name, config: r.config }); $('who').textContent = 'Signed in: ' + r.name;
-        if (delivery === 'Pick & Drop' && !$('pndArea').value) initPndDropdowns($('pndBranch').value || 'KATHMANDU VALLEY', '');
+        if (delivery === 'Pick & Drop' && !$('pndArea').value) initPndDropdowns($('pndBranch').value || 'KATHMANDU VALLEY', '', true);
         if (load('bw_gdirty') === '1' && !gstate.outdated) persistGroups();
       }).login(p);
       return;
@@ -713,36 +715,121 @@
     c.appendChild(box);
   }
 
-  function initPndDropdowns(selBranch, selArea) {
-    var locs = (cfg && cfg.pndLocations) || [];
-    var bSel = $('pndBranch'), dList = $('pndAreaList');
-    bSel.innerHTML = '';
-    if (!locs.length) locs = [{ branch: 'KATHMANDU VALLEY', areas: ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Bagdole', 'Jhamsikhel', 'Kupondole', 'Sanepa', 'Baneshwor', 'Koteshwor', 'Baluwatar', 'Maharajgunj'] }];
-    locs.forEach(function (l) {
-      var opt = document.createElement('option');
-      opt.value = l.branch; opt.textContent = l.branch;
-      bSel.appendChild(opt);
-    });
-    bSel.value = selBranch || 'KATHMANDU VALLEY';
-    if (!bSel.value && bSel.options.length) bSel.selectedIndex = 0;
-    function fillAreas() {
-      var cur = locs.filter(function (l) { return l.branch === bSel.value; })[0];
-      dList.innerHTML = '';
-      ((cur && cur.areas) || []).forEach(function (a) {
-        var o = document.createElement('option'); o.value = a; dList.appendChild(o);
-      });
+  function applyAutoCharge(force) {
+    if (delivery !== 'Pick & Drop') return;
+    if (freeDel) {
+      $('charge').value = '0';
+      recalc();
+      return;
     }
-    bSel.onchange = function () { $('pndArea').value = ''; fillAreas(); };
-    fillAreas();
-    if (selArea != null) $('pndArea').value = selArea;
+    if (chargeTouched && !force) return;
+    var br = ($('pndBranch').value || '').trim().toUpperCase();
+    if (Object.prototype.hasOwnProperty.call(BRANCH_RATES, br)) {
+      $('charge').value = String(BRANCH_RATES[br]);
+    } else if (force || !chargeTouched) {
+      $('charge').value = '';
+    }
+    recalc();
+  }
+
+  function initPndDropdowns(selBranch, selArea, skipAutoCharge) {
+    var locs = (cfg && cfg.pndLocations) || [];
+    if (!locs.length) {
+      locs = [{
+        branch: 'KATHMANDU VALLEY',
+        areas: ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Bagdole', 'Jhamsikhel', 'Kupondole', 'Sanepa', 'Baneshwor', 'Koteshwor', 'Baluwatar', 'Maharajgunj']
+      }];
+    }
+    var bInp = $('pndBranch'), bSugg = $('pndBranchSugg');
+    var aInp = $('pndArea'), aSugg = $('pndAreaSugg');
+
+    function areasForBranch(branchName) {
+      var target = String(branchName || '').trim().toLowerCase();
+      var exact = locs.filter(function (l) { return l.branch.toLowerCase() === target; })[0];
+      if (exact) return exact.areas || [];
+      var all = [];
+      locs.forEach(function (l) {
+        (l.areas || []).forEach(function (a) { if (all.indexOf(a) < 0) all.push(a); });
+      });
+      return all;
+    }
+
+    function renderBranchSugg(filterText) {
+      var q = String(filterText || '').trim().toLowerCase();
+      bSugg.innerHTML = '';
+      var matches = locs.filter(function (l) {
+        return !q || l.branch.toLowerCase().indexOf(q) >= 0 || (l.areas || []).some(function (a) { return a.toLowerCase().indexOf(q) >= 0; });
+      }).slice(0, 15);
+      matches.forEach(function (l) {
+        var row = document.createElement('div');
+        row.textContent = l.branch + (BRANCH_RATES[l.branch] ? ' · Rs ' + BRANCH_RATES[l.branch] : '');
+        row.onmousedown = function (e) { e.preventDefault(); };
+        row.onclick = function () {
+          bInp.value = l.branch;
+          aInp.value = '';
+          chargeTouched = false;
+          show(bSugg, false);
+          applyAutoCharge(true);
+          aInp.focus();
+        };
+        bSugg.appendChild(row);
+      });
+      show(bSugg, matches.length > 0);
+    }
+
+    function renderAreaSugg(filterText) {
+      var q = String(filterText || '').trim().toLowerCase();
+      var pool = areasForBranch(bInp.value);
+      aSugg.innerHTML = '';
+      var matches = pool.filter(function (a) { return !q || a.toLowerCase().indexOf(q) >= 0; }).slice(0, 15);
+      matches.forEach(function (a) {
+        var row = document.createElement('div');
+        row.textContent = a;
+        row.onmousedown = function (e) { e.preventDefault(); };
+        row.onclick = function () {
+          aInp.value = a;
+          show(aSugg, false);
+          applyAutoCharge(false);
+        };
+        aSugg.appendChild(row);
+      });
+      show(aSugg, matches.length > 0);
+    }
+
+    bInp.onfocus = function () { bInp.select(); renderBranchSugg(''); };
+    bInp.oninput = function () {
+      renderBranchSugg(bInp.value);
+      chargeTouched = false;
+      applyAutoCharge(true);
+    };
+    bInp.onblur = function () {
+      setTimeout(function () {
+        show(bSugg, false);
+        var typed = bInp.value.trim().toLowerCase();
+        var exact = locs.filter(function (l) { return l.branch.toLowerCase() === typed; })[0];
+        if (exact) {
+          bInp.value = exact.branch;
+          applyAutoCharge(false);
+        }
+      }, 150);
+    };
+
+    aInp.onfocus = function () { renderAreaSugg(aInp.value); };
+    aInp.oninput = function () { renderAreaSugg(aInp.value); };
+    aInp.onblur = function () { setTimeout(function () { show(aSugg, false); }, 150); };
+
+    bInp.value = selBranch || 'KATHMANDU VALLEY';
+    aInp.value = selArea || '';
+    if (!skipAutoCharge) applyAutoCharge(true);
   }
 
   function resetForm() {
-    source = ''; mode = ''; delivery = ''; requestId = uid(); editing = null; freeDel = false; $('freeChip').classList.remove('on'); show($('editBar'), false);
+    source = ''; mode = ''; delivery = ''; requestId = uid(); editing = null; freeDel = false; chargeTouched = false;
+    $('freeChip').classList.remove('on'); show($('editBar'), false);
     $('customer').value = ''; $('txn').value = ''; $('charge').value = ''; $('note').value = '';
     $('pndLandmark').value = ''; $('phone2').value = ''; $('weight').value = '';
     $('date').value = todayLocal();
-    initPndDropdowns('KATHMANDU VALLEY', '');
+    initPndDropdowns('KATHMANDU VALLEY', '', true);
     payOpen = false; payVia = ''; $('payAmt').value = ''; show($('payFields'), false); $('payToggle').classList.remove('on');
     chips('payVia', PAY_VIA, function (v) { payVia = v; });
     $('items').innerHTML = ''; addItem(); recalc();
@@ -754,7 +841,8 @@
       show($('boxPD'), isPnd);
       show($('pndLocFields'), isPnd);
       show($('stdAddrBox'), !isPnd);
-      recalc();
+      if (isPnd) applyAutoCharge(false);
+      else recalc();
       if (v === 'Ride app') Array.prototype.forEach.call($('modeChips').children, function (c) { if (c.dataset.v === 'Fonepay') c.click(); });
     });
     ['phone', 'address'].forEach(function (i) { $(i).value = ''; });
@@ -771,12 +859,13 @@
       items.push({ code: w.dataset.code || '', qty: w.querySelector('.qty').value, amount: String(Math.round((Number(w.querySelector('.qty').value) || 0) * (Number(w.querySelector('.amt').value) || 0) * 100) / 100) });
     });
     var isPnd = (delivery === 'Pick & Drop');
+    var pBranch = $('pndBranch').value.trim().toUpperCase();
     var pArea = $('pndArea').value.trim(), pLand = $('pndLandmark').value.trim();
     var combinedAddr = isPnd ? [pArea, pLand].filter(Boolean).join(', ') : $('address').value;
     return { requestId: requestId, customer: $('customer').value, source: source, mode: mode, items: items,
              txn: $('txn').value, charge: $('charge').value, date: $('date').value, note: $('note').value,
              phone: $('phone').value, secondaryPhone: $('phone2').value, address: combinedAddr,
-             pndBranch: isPnd ? $('pndBranch').value : '', pndArea: isPnd ? pArea : '',
+             pndBranch: isPnd ? pBranch : '', pndArea: isPnd ? pArea : '',
              pndLandmark: isPnd ? pLand : '', weight: isPnd ? $('weight').value : '',
              delivery: delivery, free: freeDel ? 'Yes' : '', editOrderNo: editing || '',
              pay: (payActive() && Number($('payAmt').value) > 0) ? { amount: $('payAmt').value, via: payVia, type: 'Advance payment', txn: '' } : null };
@@ -797,7 +886,8 @@
     if (!o.delivery) return err('Please choose how it will be delivered.');
     if (o.delivery === 'Pick & Drop') {
       if (!o.phone.trim()) return err('Please enter the customer phone.');
-      if (!o.pndArea.trim()) return err('Please select or enter the Area / City.');
+      if (!o.pndBranch.trim()) return err('Please choose or type the Destination Branch.');
+      if (!o.pndArea.trim()) return err('Please select or type the Area / City.');
     } else if (o.delivery !== 'Customer pickup' && (!o.phone.trim() || !o.address.trim())) {
       return err('Please enter the customer phone and address.');
     }
@@ -1227,8 +1317,8 @@
       $('txn').value = o.txn; $('charge').value = o.charge; $('date').value = o.date; $('note').value = o.note;
       var pickChip = function (id, v) { Array.prototype.forEach.call($(id).children, function (c) { if (c.dataset.v === v) c.click(); }); };
       pickChip('sourceChips', o.source); pickChip('delChips', o.delivery); pickChip('modeChips', o.mode);
-      if (o.delivery === 'Pick & Drop') initPndDropdowns('KATHMANDU VALLEY', o.address || '');
-      $('charge').value = o.charge; if (o.free === 'Yes') $('freeChip').click();
+      if (o.delivery === 'Pick & Drop') initPndDropdowns('KATHMANDU VALLEY', o.address || '', true);
+      $('charge').value = o.charge; chargeTouched = !!o.charge; if (o.free === 'Yes') $('freeChip').click();
       $('items').innerHTML = ''; o.items.forEach(function (it) { addItem(it); }); recalc();
       editing = orderNo; updatePayBox(); $('editNo').textContent = orderNo + (o.paid > 0 ? ' · customer already paid ' + money(o.paid) + ' in advance' : ''); show($('editBar'), true); window.scrollTo(0, 0);
     }).withFailureHandler(function () { alert('No connection. Try again.'); }).getOrderForEdit(pin, orderNo);
@@ -1453,10 +1543,15 @@
   $('detBtn').onclick = showQueue; $('qUpload').onclick = function () { syncNow(); }; $('qBack').onclick = function () { tab(lastTab); };
   $('autoUp').onchange = function () { store('bw_auto', this.checked ? '1' : '0'); };
   $('addItem').onclick = function () { addItem(); };
-  $('charge').oninput = recalc;
+  $('charge').oninput = function () { chargeTouched = true; recalc(); };
   $('payAmt').oninput = recalc;
   $('payToggle').onclick = function () { payOpen = !payOpen; this.classList.toggle('on', payOpen); show($('payFields'), payOpen); recalc(); };
-  $('freeChip').onclick = function () { freeDel = !freeDel; this.classList.toggle('on', freeDel); recalc(); };
+  $('freeChip').onclick = function () {
+    freeDel = !freeDel;
+    this.classList.toggle('on', freeDel);
+    if (!freeDel) chargeTouched = false;
+    applyAutoCharge(true);
+  };
   $('saveBtn').onclick = save;
   $('newBtn').onclick = resetForm;
 
