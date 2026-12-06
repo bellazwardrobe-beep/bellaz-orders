@@ -228,8 +228,34 @@
       <div><label for="phone">Customer phone</label>
       <input id="phone" type="tel" inputmode="tel" placeholder="98XXXXXXXX"></div>
     </div>
-    <label for="address">Address / location</label>
-    <input id="address" type="text" autocomplete="off" placeholder="Area, landmark">
+
+    <div id="pndLocFields">
+      <div class="two">
+        <div>
+          <label for="pndBranch">Destination Branch</label>
+          <select id="pndBranch"></select>
+        </div>
+        <div>
+          <label for="pndArea">Area / City</label>
+          <input id="pndArea" list="pndAreaList" type="text" autocomplete="off" placeholder="Choose or type area…">
+          <datalist id="pndAreaList"></datalist>
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <label for="pndLandmark">Landmark</label>
+          <input id="pndLandmark" type="text" autocomplete="off" placeholder="Near chowk / temple">
+        </div>
+        <div>
+          <label for="phone2">Secondary phone <span class="hint">(optional)</span></label>
+          <input id="phone2" type="tel" inputmode="tel" placeholder="Optional">
+        </div>
+      </div>
+    </div>
+    <div id="stdAddrBox" class="hidden">
+      <label for="address">Address / location</label>
+      <input id="address" type="text" autocomplete="off" placeholder="Area, landmark">
+    </div>
 
     <label>Order came from</label>
     <div id="sourceChips" class="chips seg"></div>
@@ -246,10 +272,19 @@
 
     <label>Delivery by</label>
     <div id="delChips" class="chips seg"></div>
-    <div id="boxPD" class="hidden"><label for="charge">Delivery charge, Rs</label>
-    <input id="charge" type="number" inputmode="decimal" min="0" placeholder="Optional">
-    <div id="freeChip" class="chip" style="display:inline-block;margin-top:10px">Free delivery</div></div>
-
+    <div id="boxPD" class="hidden">
+      <div class="two">
+        <div>
+          <label for="charge">Delivery charge, Rs</label>
+          <input id="charge" type="number" inputmode="decimal" min="0" placeholder="100">
+        </div>
+        <div>
+          <label for="weight">Weight (Kg) <span class="hint">(optional)</span></label>
+          <input id="weight" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0">
+        </div>
+      </div>
+      <div id="freeChip" class="chip" style="display:inline-block;margin-top:10px">Free delivery</div>
+    </div>
 
     <div id="boxPay" class="hidden">
       <div id="payToggle" class="chip" style="display:inline-block;margin-top:12px">+ Advance payment</div>
@@ -506,10 +541,12 @@
   function fixOrder(x) {
     setQ(getQ().filter(function (i) { return i.id !== x.id; }));
     var o = x.data; resetForm(); tab('new');
-    $('customer').value = o.customer; $('phone').value = o.phone; $('address').value = o.address;
+    $('customer').value = o.customer; $('phone').value = o.phone; $('phone2').value = o.secondaryPhone || '';
+    $('address').value = o.address || ''; $('pndLandmark').value = o.pndLandmark || ''; $('weight').value = o.weight || '';
     $('txn').value = o.txn; $('charge').value = o.charge; $('date').value = o.date; $('note').value = o.note;
     var pickChip = function (id, v) { Array.prototype.forEach.call($(id).children, function (c) { if (c.dataset.v === v) c.click(); }); };
     pickChip('sourceChips', o.source); pickChip('delChips', o.delivery); pickChip('modeChips', o.mode);
+    if (o.delivery === 'Pick & Drop') initPndDropdowns(o.pndBranch || 'KATHMANDU VALLEY', o.pndArea || o.address || '');
     $('charge').value = o.charge; if (o.free === 'Yes') $('freeChip').click();
     $('items').innerHTML = ''; o.items.forEach(function (it) { addItem(it); });
     if (o.pay) { $('payToggle').click(); $('payAmt').value = o.pay.amount; pickChip('payVia', o.pay.via); }
@@ -533,6 +570,7 @@
         if (!r.config.groups) { r.config.groups = cfg.groups; gstate.outdated = true; }
         else if (load('bw_gdirty') === '1') r.config.groups = cfg.groups;
         cfg = r.config; G(); userName = r.name; jset('bw_cfg', { name: r.name, config: r.config }); $('who').textContent = 'Signed in: ' + r.name;
+        if (delivery === 'Pick & Drop' && !$('pndArea').value) initPndDropdowns($('pndBranch').value || 'KATHMANDU VALLEY', '');
         if (load('bw_gdirty') === '1' && !gstate.outdated) persistGroups();
       }).login(p);
       return;
@@ -675,20 +713,54 @@
     c.appendChild(box);
   }
 
+  function initPndDropdowns(selBranch, selArea) {
+    var locs = (cfg && cfg.pndLocations) || [];
+    var bSel = $('pndBranch'), dList = $('pndAreaList');
+    bSel.innerHTML = '';
+    if (!locs.length) locs = [{ branch: 'KATHMANDU VALLEY', areas: ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Bagdole', 'Jhamsikhel', 'Kupondole', 'Sanepa', 'Baneshwor', 'Koteshwor', 'Baluwatar', 'Maharajgunj'] }];
+    locs.forEach(function (l) {
+      var opt = document.createElement('option');
+      opt.value = l.branch; opt.textContent = l.branch;
+      bSel.appendChild(opt);
+    });
+    bSel.value = selBranch || 'KATHMANDU VALLEY';
+    if (!bSel.value && bSel.options.length) bSel.selectedIndex = 0;
+    function fillAreas() {
+      var cur = locs.filter(function (l) { return l.branch === bSel.value; })[0];
+      dList.innerHTML = '';
+      ((cur && cur.areas) || []).forEach(function (a) {
+        var o = document.createElement('option'); o.value = a; dList.appendChild(o);
+      });
+    }
+    bSel.onchange = function () { $('pndArea').value = ''; fillAreas(); };
+    fillAreas();
+    if (selArea != null) $('pndArea').value = selArea;
+  }
+
   function resetForm() {
     source = ''; mode = ''; delivery = ''; requestId = uid(); editing = null; freeDel = false; $('freeChip').classList.remove('on'); show($('editBar'), false);
     $('customer').value = ''; $('txn').value = ''; $('charge').value = ''; $('note').value = '';
+    $('pndLandmark').value = ''; $('phone2').value = ''; $('weight').value = '';
     $('date').value = todayLocal();
+    initPndDropdowns('KATHMANDU VALLEY', '');
     payOpen = false; payVia = ''; $('payAmt').value = ''; show($('payFields'), false); $('payToggle').classList.remove('on');
     chips('payVia', PAY_VIA, function (v) { payVia = v; });
     $('items').innerHTML = ''; addItem(); recalc();
     chipsSel('sourceChips', cfg.sources, 'Instagram', function (v) { source = v; });
     chipsSel('modeChips', cfg.modes, 'Pick & Drop COD', function (v) { mode = v; updatePayBox(); });
     chipsSel('delChips', ['Pick & Drop', 'Ride app', 'Customer pickup', 'Other'], 'Pick & Drop', function (v) {
-      delivery = v; show($('boxPD'), v === 'Pick & Drop'); recalc(); if (v === 'Ride app') Array.prototype.forEach.call($('modeChips').children, function (c) { if (c.dataset.v === 'Fonepay') c.click(); });
+      delivery = v;
+      var isPnd = (v === 'Pick & Drop');
+      show($('boxPD'), isPnd);
+      show($('pndLocFields'), isPnd);
+      show($('stdAddrBox'), !isPnd);
+      recalc();
+      if (v === 'Ride app') Array.prototype.forEach.call($('modeChips').children, function (c) { if (c.dataset.v === 'Fonepay') c.click(); });
     });
     ['phone', 'address'].forEach(function (i) { $(i).value = ''; });
     show($('boxPD'), delivery === 'Pick & Drop');
+    show($('pndLocFields'), delivery === 'Pick & Drop');
+    show($('stdAddrBox'), delivery !== 'Pick & Drop');
     show($('formErr'), false); show($('doneBox'), false); show($('formBody'), true); show($('savebar'), true);
     window.scrollTo(0, 0);
   }
@@ -698,9 +770,15 @@
     Array.prototype.forEach.call($('items').children, function (w) {
       items.push({ code: w.dataset.code || '', qty: w.querySelector('.qty').value, amount: String(Math.round((Number(w.querySelector('.qty').value) || 0) * (Number(w.querySelector('.amt').value) || 0) * 100) / 100) });
     });
+    var isPnd = (delivery === 'Pick & Drop');
+    var pArea = $('pndArea').value.trim(), pLand = $('pndLandmark').value.trim();
+    var combinedAddr = isPnd ? [pArea, pLand].filter(Boolean).join(', ') : $('address').value;
     return { requestId: requestId, customer: $('customer').value, source: source, mode: mode, items: items,
              txn: $('txn').value, charge: $('charge').value, date: $('date').value, note: $('note').value,
-             phone: $('phone').value, address: $('address').value, delivery: delivery, free: freeDel ? 'Yes' : '', editOrderNo: editing || '',
+             phone: $('phone').value, secondaryPhone: $('phone2').value, address: combinedAddr,
+             pndBranch: isPnd ? $('pndBranch').value : '', pndArea: isPnd ? pArea : '',
+             pndLandmark: isPnd ? pLand : '', weight: isPnd ? $('weight').value : '',
+             delivery: delivery, free: freeDel ? 'Yes' : '', editOrderNo: editing || '',
              pay: (payActive() && Number($('payAmt').value) > 0) ? { amount: $('payAmt').value, via: payVia, type: 'Advance payment', txn: '' } : null };
   }
 
@@ -717,7 +795,12 @@
     }
     if (!o.mode) return err('Please choose the payment mode.');
     if (!o.delivery) return err('Please choose how it will be delivered.');
-    if (o.delivery !== 'Customer pickup' && (!o.phone.trim() || !o.address.trim())) return err('Please enter the customer phone and address.');
+    if (o.delivery === 'Pick & Drop') {
+      if (!o.phone.trim()) return err('Please enter the customer phone.');
+      if (!o.pndArea.trim()) return err('Please select or enter the Area / City.');
+    } else if (o.delivery !== 'Customer pickup' && (!o.phone.trim() || !o.address.trim())) {
+      return err('Please enter the customer phone and address.');
+    }
     if (!o.date) return err('Please choose the order date.');
     if (payActive() && (Number($('payAmt').value) > 0 || payVia)) {
       var pa = Number($('payAmt').value) || 0, pp = parts();
@@ -1144,6 +1227,7 @@
       $('txn').value = o.txn; $('charge').value = o.charge; $('date').value = o.date; $('note').value = o.note;
       var pickChip = function (id, v) { Array.prototype.forEach.call($(id).children, function (c) { if (c.dataset.v === v) c.click(); }); };
       pickChip('sourceChips', o.source); pickChip('delChips', o.delivery); pickChip('modeChips', o.mode);
+      if (o.delivery === 'Pick & Drop') initPndDropdowns('KATHMANDU VALLEY', o.address || '');
       $('charge').value = o.charge; if (o.free === 'Yes') $('freeChip').click();
       $('items').innerHTML = ''; o.items.forEach(function (it) { addItem(it); }); recalc();
       editing = orderNo; updatePayBox(); $('editNo').textContent = orderNo + (o.paid > 0 ? ' · customer already paid ' + money(o.paid) + ' in advance' : ''); show($('editBar'), true); window.scrollTo(0, 0);
