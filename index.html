@@ -432,10 +432,11 @@
     'KATHMANDU VALLEY': 100,
     'POKHARA': 150
   };
+  var DEFAULT_OUTSIDE_VALLEY_RATE = 150;
 
   function $(id) { return document.getElementById(id); }
   function show(el, on) { el.classList[on ? 'remove' : 'add']('hidden'); }
-  function uid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
+  function uid() { return (window.crypto && window.crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
   function money(n) { return 'Rs ' + Number(n || 0).toLocaleString('en-IN'); }
   function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
   function load(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -761,6 +762,7 @@
         if (locs[j].rate != null && !isNaN(Number(locs[j].rate))) return Number(locs[j].rate);
       }
     }
+    if (br) return DEFAULT_OUTSIDE_VALLEY_RATE;
     return null;
   }
 
@@ -1030,6 +1032,51 @@
     });
     c.appendChild(st);
     Array.prototype.forEach.call(st.children, function (x) { var on = x.textContent === o.status; x.className = on ? 'on' : ''; x.style.background = on ? SCOL[o.status] : ''; });
+
+    // Pick & Drop Nepal integration bar
+    if (o.delivery === 'Pick & Drop' || o.pndOrderId) {
+      var pbar = mk('div', null, 'pndbar');
+      function renderPndBar() {
+        pbar.innerHTML = '';
+        if (o.pndOrderId) {
+          pbar.appendChild(mk('span', '🚚 P&D: ' + o.pndOrderId, 'pndtag'));
+          if (o.pndNote) pbar.appendChild(mk('span', o.pndNote, 'pndnote'));
+        } else if (o.status !== 'Returned' && o.status !== 'Delivered') {
+          var pb = mk('button', '🚚 Send to Pick & Drop', 'pndbtn');
+          pb.type = 'button';
+          pb.onclick = function () {
+            if (!confirm('Send order ' + o.orderNo + ' (' + o.customer + ') to Pick & Drop?')) return;
+            pb.disabled = true;
+            pb.textContent = 'Sending to P&D…';
+            google.script.run
+              .withSuccessHandler(function (r) {
+                pb.disabled = false;
+                if (!r || !r.ok) {
+                  pb.textContent = '🚚 Send to Pick & Drop';
+                  alert((r && r.error) || 'Could not send order to Pick & Drop.');
+                  return;
+                }
+                o.pndOrderId = r.pndOrderId || 'Sent';
+                o.pndNote = 'Created in P&D';
+                var c2 = jget('bw_ordc', {});
+                if (curDate && c2[curDate]) { c2[curDate] = curOrders; jset('bw_ordc', c2); }
+                renderPndBar();
+                toast('Sent to Pick & Drop ✔ (' + o.pndOrderId + ')');
+              })
+              .withFailureHandler(function () {
+                pb.disabled = false;
+                pb.textContent = '🚚 Send to Pick & Drop';
+                alert('No connection. Could not reach Pick & Drop.');
+              })
+              .pushOrderToPnd(pin, o.orderNo);
+          };
+          pbar.appendChild(pb);
+        }
+      }
+      renderPndBar();
+      if (pbar.children.length) c.appendChild(pbar);
+    }
+
     if (!paidMode && o.status !== 'Returned' && o.status !== 'Delivered' && pay - adv - pend > 0) {
       var ap = mk('div', '+ Add advance payment', 'alink'); ap.onclick = function () { payPanel(c, o, pay); }; c.appendChild(ap);
     }
@@ -1551,14 +1598,7 @@
       if (!r.ok) { box.textContent = r.error; return; }
       if (!r.orders.length) { box.innerHTML = '<p>No orders found.</p>'; return; }
       var close = mk('div', 'Clear results', 'alink'); close.onclick = function () { box.innerHTML = ''; $('ordQ').value = ''; }; 
-      r.orders.forEach(function (o) {
-        var c = mk('div', null, 'ocard'), top = mk('div', null, 'otop'), id = mk('div');
-        id.appendChild(mk('div', o.customer, 'oname')); id.appendChild(mk('div', o.orderNo + ' · ' + o.date, 'osub'));
-        var e = mk('div', '✎ Edit', 'ebtn'); e.onclick = function () { startEdit(o.orderNo); };
-        top.appendChild(id); top.appendChild(e); c.appendChild(top);
-        c.appendChild(itemsBlock(o.lines.map(function (l) { return l.qty + ' × ' + l.code + (l.name ? ' ' + l.name : ''); })));
-        box.appendChild(c);
-      });
+      r.orders.forEach(function (o) { box.appendChild(card(o)); });
       box.appendChild(close);
     }).withFailureHandler(function () { box.textContent = 'No connection.'; }).findOrders(pin, q);
   };
