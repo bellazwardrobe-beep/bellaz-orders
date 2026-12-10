@@ -396,7 +396,7 @@
         if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
         return function () {
           var args = Array.prototype.slice.call(arguments);
-          var url = window.BELLAZ_API;
+          var url = (window.BELLAZ_CONFIG && window.BELLAZ_CONFIG.API_URL) || window.BELLAZ_API || '';
           if (!url) { if (fail) fail(new Error('App address not set (config.js)')); return; }
           fetch(url, {
             method: 'POST',
