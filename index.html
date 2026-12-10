@@ -59,7 +59,6 @@
   input[type="date"]{display:block;width:100%;min-width:0;max-width:100%;min-height:49px;-webkit-appearance:none;appearance:none;text-align:left}
   input[type="date"]::-webkit-date-and-time-value{text-align:left}
 
-  /* ---- compact professional look ---- */
   body { font-size:15px; background:#f6f2f5; }
   header { padding-top:calc(10px + env(safe-area-inset-top, 0px)) !important; padding-bottom:10px; box-shadow:0 1px 4px rgba(0,0,0,.18); }
   header h1 { font-size:17px; letter-spacing:.2px; }
@@ -96,7 +95,6 @@
   .grow input[type=checkbox] { width:20px; height:20px; padding:0; flex:0 0 auto; }
   .gtag { font-size:11.5px; color:#6b6b6b; display:block; }
 
-  /* ---- stock: groups first ---- */
   .stopbar { display:flex; gap:10px; align-items:center; margin-top:4px; }
   .stopbar input { flex:1; margin:0; border-radius:12px; }
   .iconbtn { width:46px; height:46px; flex:0 0 46px; border-radius:12px; border:1px solid #d9d9d9; background:#fff; color:#5B2A4E; display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.04); }
@@ -141,14 +139,13 @@
   .stepl { display:flex; align-items:center; font-weight:700; font-size:13.5px; color:#2a2328; margin:14px 0 6px; }
   .tip { background:#F5E9F1; color:#5B2A4E; border-radius:12px; padding:10px 12px; font-size:13px; margin-top:12px; line-height:1.4; }
 
-  /* ---- header buttons ---- */
   .hright { display:flex; align-items:center; gap:8px; }
   .hbtn { border:none; border-radius:999px; background:#ffd166; color:#4a3500; font-size:13px; font-weight:800; padding:7px 12px; display:flex; align-items:center; gap:6px; cursor:pointer; width:auto; }
   .hbtn.bad { background:#fde7e5; color:#b3261e; }
   .hbtn.round { width:36px; height:36px; padding:0; justify-content:center; background:rgba(255,255,255,.16); color:#fff; }
   .hbtn:disabled { opacity:.75; }
   .hbtn.hidden, .hbtn.round.hidden { display:none !important; }
-  /* ---- orders ---- */
+
   .datebar { display:flex; gap:8px; align-items:center; margin-top:10px; }
   .datebar input { flex:1; margin:0; border-radius:12px; min-height:44px; text-align:center; }
   .nbtn { width:42px; height:42px; flex:0 0 42px; border-radius:12px; background:#fff; border:1px solid #d9d9d9; display:flex; align-items:center; justify-content:center; font-size:22px; color:#5B2A4E; cursor:pointer; }
@@ -191,7 +188,13 @@
   </div>
 </header>
 
-<div class="tabs hidden" id="tabs"><div id="tabNew" class="on">New order</div><div id="tabOrders">Orders</div><div id="tabStock">Stock</div><div id="tabReturn">Return</div><div id="tabExchange">Exchange</div></div>
+<div class="tabs hidden" id="tabs">
+  <div id="tabNew" class="on">New order</div>
+  <div id="tabOrders">Orders</div>
+  <div id="tabStock">Stock</div>
+  <div id="tabReturn">Return</div>
+  <div id="tabExchange">Exchange</div>
+</div>
 
 <!-- LOGIN -->
 <main id="loginView" class="center">
@@ -216,7 +219,7 @@
     <div id="editBar" class="msg err hidden">Editing order <b id="editNo"></b> <a id="editCancel" style="text-decoration:underline;cursor:pointer;float:right">Cancel</a></div>
     <div class="two">
       <div><label for="customer">Customer name</label>
-      <input id="customer" type="text" autocomplete="off" placeholder="e.g. John Wick"></div>
+      <input id="customer" type="text" autocomplete="off" placeholder="e.g. Sita Sharma"></div>
       <div><label for="phone">Customer phone</label>
       <input id="phone" type="tel" inputmode="tel" placeholder="98XXXXXXXX"></div>
     </div>
@@ -433,7 +436,6 @@
   function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
   function load(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 
-  // ---------- phone storage + upload queue ----------
   function jget(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function getQ() { return jget('bw_queue', []); }
@@ -967,9 +969,9 @@
     window.scrollTo(0, 0);
   }
 
-  var STATUSES = ['Pending', 'Packed', 'Dispatched', 'Delivered'];
+  var STATUSES = ['Pending', 'Packed', 'Dispatched', 'Delivered', 'Cancelled'];
   function line(t) { var p = document.createElement('p'); p.textContent = t; return p; }
-  var SCOL = { Pending: '#c58a00', Packed: '#3b6fd4', Dispatched: '#5B2A4E', Delivered: '#1f7a4d' };
+  var SCOL = { Pending: '#c58a00', Packed: '#3b6fd4', Dispatched: '#5B2A4E', Delivered: '#1f7a4d', Cancelled: '#8b7d87' };
   var PAID_MODES = { 'Fonepay': 'Fonepay', 'Bank Transfer': 'Bank', 'Cash': 'Cash' };
   var ordFilter = 'all', curOrders = [], curDate = '';
   function parseItem(t) { var m = /^(\d+)\s×\s(\S+)\s?(.*)$/.exec(t); return m ? { q: m[1], code: m[2], name: m[3] } : { q: '', code: t, name: '' }; }
@@ -1016,6 +1018,7 @@
       var b = mk('div', s);
       b.onclick = function () {
         if (o.status === s) return;
+        if (s === 'Cancelled' && !confirm('Mark order ' + o.orderNo + ' as Cancelled?')) return;
         var prev = o.status; o.status = s; paintStat();
         var undo = function (m) { o.status = prev; paintStat(); alert(m); };
         google.script.run.withSuccessHandler(function (r) { if (!r.ok) undo(r.error); else { var c2 = jget('bw_ordc', {}); c2[curDate] = curOrders; jset('bw_ordc', c2); } })
@@ -1080,7 +1083,6 @@
     curOrders.forEach(function (o) { cnt[o.status] = (cnt[o.status] || 0) + 1; if (o.status !== 'Returned' && o.status !== 'Cancelled') money0 += payableOf(o); });
     var defs = [['all', 'All']].concat(STATUSES.map(function (s) { return [s, s]; }));
     if (cnt.Returned) defs.push(['Returned', 'Returned']);
-    if (cnt.Cancelled) defs.push(['Cancelled', 'Cancelled']);
     defs.forEach(function (d) {
       var c = mk('div', d[1] + ' ' + (cnt[d[0]] || 0), 'chip' + (ordFilter === d[0] ? ' on' : ''));
       c.onclick = function () { ordFilter = d[0]; drawOrders($('ordList'), curOrders, curDate); };
@@ -1139,7 +1141,6 @@
   $('tabReturn').onclick = function () { tab('ret'); };
   $('tabExchange').onclick = function () { tab('ex'); };
 
-  // ---------- stock: groups first ----------
   var sv = { mode: 'groups', group: '' };
   var gui = { filter: '__none', search: '', target: '', sel: {} };
   var gstate = { saving: false, error: '', outdated: false, ok: false };
@@ -1244,7 +1245,6 @@
       .saveGroups(pin, G());
   }
 
-  // ---------- bottom sheet: move one item ----------
   function closeSheet() { show($('sheet'), false); }
   function openItemSheet(it) {
     var b = $('sheetBody'); b.innerHTML = '';
@@ -1263,7 +1263,6 @@
     show($('sheet'), true);
   }
 
-  // ---------- manage groups ----------
   function badName(n, except) {
     n = (n || '').trim();
     if (!n) return 'Please type a group name.';
@@ -1398,7 +1397,7 @@
         c.appendChild(line('Order ' + x.orderNo + ' · ' + x.phone));
         c.appendChild(line('Old item coming back: ' + x.oldQty + ' × ' + x.oldCode + '  →  new item sent: ' + x.newQty + ' × ' + x.newCode));
         var st = document.createElement('div'); st.className = 'st';
-        [['Received – good', 'Good'], ['Received – damaged', 'Damaged'], ['Not received', 'Lost']].forEach(function (p) {
+        [['Received – good', 'Good'], ['Received – damaged', 'Damaged'], ['Not received', 'Not received']].forEach(function (p) {
           var b = document.createElement('div'); b.className = 'chip'; b.textContent = p[0];
           b.onclick = function () {
             if (!confirm(p[0] + ' for ' + x.exId + '?')) return;
@@ -1489,7 +1488,7 @@
         c.appendChild(line('Order ' + x.orderNo + ' · ' + x.items));
         c.appendChild(line(x.reason + ' · ' + (x.via === 'Pick & Drop (not collected)' ? 'customer never paid' : 'refund ' + money(x.total) + ' via ' + x.via)));
         var st = document.createElement('div'); st.className = 'st';
-        [['Received – good', 'Good'], ['Received – damaged', 'Damaged'], ['Not received', 'Lost']].forEach(function (p) {
+        [['Received – good', 'Good'], ['Received – damaged', 'Damaged'], ['Not received', 'Not received']].forEach(function (p) {
           var b = document.createElement('div'); b.className = 'chip'; b.textContent = p[0];
           b.onclick = function () {
             if (!confirm(p[0] + ' for ' + x.retId + '?')) return;
