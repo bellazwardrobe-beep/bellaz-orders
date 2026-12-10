@@ -1,5 +1,5 @@
 // Keeps the app shell available and lets the app open fast. Orders always go to the network.
-var CACHE = 'bellaz-v15';
+var CACHE = 'bellaz-v16';
 var FILES = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', function (e) {
