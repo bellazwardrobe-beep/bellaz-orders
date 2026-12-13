@@ -418,7 +418,7 @@
 </script>
 <script>
 (function () {
-  var cfg = null, pin = '', source = '', mode = '', delivery = '', requestId = '', editing = null, freeDel = false, payOpen = false, payVia = '', chargeTouched = false;
+  var cfg = null, pin = '', source = '', mode = '', delivery = '', requestId = '', editing = null, fixingQueueId = '', freeDel = false, payOpen = false, payVia = '', chargeTouched = false;
   var SHORT = { 'Bank Transfer': 'Bank', 'Pick & Drop COD': 'P&D COD', 'Customer pickup': 'Pickup' };
   var PAY_VIA = ['Fonepay', 'Bank Transfer', 'Cash'];
 
@@ -491,9 +491,13 @@
     var batch = todo.slice(0, 6);
     google.script.run.withSuccessHandler(function (r) {
       syncing = false;
-      if (!r.ok) { renderBar(); toast(r.error || 'Upload failed.'); return; }
+      if (!r || !r.ok) {
+        renderBar();
+        toast((r && r.error) || 'Upload failed. Entries remain safely on this phone.');
+        return;
+      }
       var q = getQ(), progressed = 0;
-      r.results.forEach(function (x) {
+      (r.results || []).forEach(function (x) {
         var it = q.filter(function (i) { return i.id === x.id; })[0];
         if (!it) return;
         progressed++;
@@ -510,9 +514,10 @@
       if (q.some(function (x) { return x.status === 'waiting'; }) && progressed > 0) { syncNow(true, quiet); return; }
       loadStock();
       if (!$('ordersView').classList.contains('hidden')) loadOrders();
-      if (quiet && runLog.every(function (r) { return r.ok; })) toast('Uploaded to Google Sheet ✔'); else showUploadSummary(runLog);
+      if (quiet && runLog.every(function (r2) { return r2.ok; })) toast('Uploaded to Google Sheet ✔'); else showUploadSummary(runLog);
     }).withFailureHandler(function () {
-      syncing = false; renderBar(); toast('No connection. Your entries are safe on this phone – try again later.');
+      syncing = false; renderBar();
+      toast('No connection or server timeout. Your entries are safe on this phone – try again later.');
     }).syncBatch(pin, batch.map(function (x) { return { id: x.id, fn: x.fn, data: x.data }; }));
   }
   function qBtn(box, text, fn) { var b = document.createElement('div'); b.className = 'chip'; b.textContent = text; b.onclick = fn; box.appendChild(b); }
@@ -541,8 +546,8 @@
     show($('savebar'), false); show($('queueView'), true); $('autoUp').checked = load('bw_auto') === '1'; renderQueue();
   }
   function fixOrder(x) {
-    setQ(getQ().filter(function (i) { return i.id !== x.id; }));
     var o = x.data; resetForm(); tab('new');
+    fixingQueueId = x.id || '';
     $('customer').value = o.customer; $('phone').value = o.phone; $('phone2').value = o.secondaryPhone || '';
     $('address').value = o.address || ''; $('pndLandmark').value = o.pndLandmark || ''; $('weight').value = o.weight || '';
     $('txn').value = o.txn; $('charge').value = o.charge; $('date').value = o.date; $('note').value = o.note;
@@ -886,7 +891,7 @@
   }
 
   function resetForm() {
-    source = ''; mode = ''; delivery = ''; requestId = uid(); editing = null; freeDel = false; chargeTouched = false;
+    source = ''; mode = ''; delivery = ''; requestId = uid(); editing = null; fixingQueueId = ''; freeDel = false; chargeTouched = false;
     $('freeChip').classList.remove('on'); show($('editBar'), false);
     $('customer').value = ''; $('txn').value = ''; $('charge').value = ''; $('note').value = '';
     $('pndLandmark').value = ''; $('phone2').value = ''; $('weight').value = '';
@@ -962,6 +967,10 @@
     }
     show($('formErr'), false);
     var pp2 = parts(), paidNow = o.pay ? Number(o.pay.amount) : 0;
+    if (fixingQueueId) {
+      setQ(getQ().filter(function (i) { return i.id !== fixingQueueId; }));
+      fixingQueueId = '';
+    }
     enqueue('saveOrder', o, (editing ? 'Edit ' + editing : 'Order') + ' · ' + o.customer + ' · ' + money(pp2.payable));
     $('doneNo').textContent = 'Not uploaded yet';
     $('doneTotal').textContent = o.items.length + (o.items.length > 1 ? ' items · ' : ' item · ') + money(pp2.payable) + (MODE_LBL[o.mode] ? ' · ' + MODE_LBL[o.mode].toLowerCase() : '') + (paidNow > 0 ? ' · advance ' + money(paidNow) + ' · balance ' + money(pp2.payable - paidNow) : '');
