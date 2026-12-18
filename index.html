@@ -56,6 +56,37 @@
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   @media (max-width: 400px) { .row3 { grid-template-columns: 1fr 1fr; } }
+  .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .row3-wide { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; }
+  .row-pnd-rate { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+  .item-grid { display: grid; grid-template-columns: 1fr 78px 115px auto; gap: 8px; align-items: end; }
+  @media (max-width: 640px) {
+    .row4 { grid-template-columns: 1fr 1fr; }
+    .row3-wide { grid-template-columns: 1fr 1fr; }
+    .row3-wide .span-mob { grid-column: 1 / -1; }
+    .row-pnd-rate { grid-template-columns: 1fr 1fr; }
+    .row-pnd-rate .span-mob { grid-column: 1 / -1; }
+    .item-grid { grid-template-columns: 1fr 1fr auto; }
+    .item-grid .item-sel-col { grid-column: 1 / -1; }
+  }
+  .lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+  .lbl-row label { margin-bottom: 0; }
+  .mini-link { border: none; background: transparent; color: var(--blue); font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0; }
+  .mini-link:hover { text-decoration: underline; }
+  .req-star { color: var(--red); }
+  .pnd-rate-pill {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--green-bg); border: 1.5px solid #BCE4CC; border-radius: 10px;
+    padding: 8px 11px; min-height: 44px; color: #114D2A; font-size: 13px;
+  }
+  .compact-form .field { margin-bottom: 9px; }
+  .compact-form input, .compact-form select { padding: 9px 10px; }
+  .compact-form .item-row { padding: 9px 10px; margin-bottom: 8px; }
+  .rm-x {
+    border: 1px solid #F5BDBD; background: var(--red-bg); color: var(--red);
+    width: 38px; height: 42px; border-radius: 10px; font-size: 18px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
 
   /* Login */
   #loginScreen {
@@ -332,47 +363,27 @@
         <button type="button" id="cancelEditBtn" class="btn btn-outline btn-sm">Cancel Edit</button>
       </div>
 
-      <form id="orderForm" class="card">
-        <div class="card-hdr">
-          <h2 class="card-title" id="orderFormTitle">New Order</h2>
-          <span class="card-sub" id="orderFormSub">Saves to Sales sheet</span>
+      <form id="orderForm" class="card compact-form">
+        <div class="card-hdr" style="margin-bottom:10px;">
+          <div>
+            <h2 class="card-title" id="orderFormTitle">New Order</h2>
+            <div class="card-sub" id="orderFormSub">Quick entry · synced with Pick &amp; Drop</div>
+          </div>
+          <button type="button" id="refreshPndBranchesBtn" class="btn btn-blue btn-sm" title="Refresh Pick &amp; Drop Branches">↻ Branches</button>
         </div>
 
-        <div class="row2">
+        <!-- Row 1: Meta strip (Date · Source · Delivery · Payment) -->
+        <div class="row4">
           <div class="field">
-            <label for="ordDate">Order Date</label>
+            <label for="ordDate">Date</label>
             <input id="ordDate" type="date" required>
           </div>
           <div class="field">
-            <label for="ordSource">Order Source</label>
+            <label for="ordSource">Source</label>
             <select id="ordSource" required></select>
           </div>
-        </div>
-
-        <div class="field">
-          <label for="ordCustomer">Customer Name</label>
-          <input id="ordCustomer" type="text" maxlength="80" placeholder="Full name" required>
-        </div>
-
-        <div class="row2">
           <div class="field">
-            <label for="ordPhone">Primary Phone</label>
-            <input id="ordPhone" type="tel" inputmode="tel" maxlength="25" placeholder="98XXXXXXXX">
-          </div>
-          <div class="field">
-            <label for="ordPhone2">Secondary Phone (opt.)</label>
-            <input id="ordPhone2" type="tel" inputmode="tel" maxlength="25" placeholder="Optional">
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="ordAddress">Delivery Address</label>
-          <input id="ordAddress" type="text" maxlength="180" placeholder="City, area, street...">
-        </div>
-
-        <div class="row2">
-          <div class="field">
-            <label for="ordDelivery">Delivery Method</label>
+            <label for="ordDelivery">Delivery</label>
             <select id="ordDelivery" required>
               <option value="Pick & Drop">Pick &amp; Drop</option>
               <option value="Ride app">Ride app</option>
@@ -381,93 +392,114 @@
             </select>
           </div>
           <div class="field">
-            <label for="ordMode">Payment Mode</label>
+            <label for="ordMode">Payment</label>
             <select id="ordMode" required></select>
           </div>
         </div>
 
-        <div id="rideAppWrap" class="field hidden">
-          <label for="ordRideApp">Ride App / Courier Detail</label>
-          <input id="ordRideApp" type="text" maxlength="80" placeholder="e.g., Pathao / Indrive">
+        <!-- Row 2: Customer Name · Mobile · Secondary Phone (exact Pick & Drop order) -->
+        <div class="row3-wide">
+          <div class="field span-mob">
+            <label for="ordCustomer">Customer Name <span class="req-star">*</span></label>
+            <input id="ordCustomer" type="text" maxlength="80" placeholder="customer name" required>
+          </div>
+          <div class="field">
+            <label for="ordPhone">Mobile <span id="phoneStar" class="req-star">*</span></label>
+            <input id="ordPhone" type="tel" inputmode="tel" maxlength="25" placeholder="98XXXXXXXX">
+          </div>
+          <div class="field">
+            <label for="ordPhone2">Secondary Phone</label>
+            <input id="ordPhone2" type="tel" inputmode="tel" maxlength="25" placeholder="optional">
+          </div>
         </div>
 
+        <!-- Row 3A: Pick & Drop Location (Branch · Area/City · Landmark) — merged directly, no duplicate address box -->
+        <div id="pndLocRow" class="row3-wide">
+          <div class="field span-mob">
+            <label for="ordPndBranch">Destination Branch <span class="req-star">*</span></label>
+            <input id="ordPndBranch" type="text" list="pndBranchList" placeholder="KATHMANDU VALLEY">
+            <datalist id="pndBranchList"></datalist>
+          </div>
+          <div class="field">
+            <label for="ordPndArea">Area / City <span class="req-star">*</span></label>
+            <input id="ordPndArea" type="text" list="pndAreaList" placeholder="area / city">
+            <datalist id="pndAreaList"></datalist>
+          </div>
+          <div class="field">
+            <label for="ordPndLandmark">Landmark</label>
+            <input id="ordPndLandmark" type="text" maxlength="140" placeholder="landmark">
+          </div>
+        </div>
+
+        <!-- Row 3B: Non-P&D Delivery Address & Ride App (only shown for Ride app / Other) -->
+        <div id="altAddrRow" class="row2 hidden">
+          <div class="field">
+            <label for="ordAddress">Delivery Address <span class="req-star">*</span></label>
+            <input id="ordAddress" type="text" maxlength="180" placeholder="City, area, street...">
+          </div>
+          <div class="field" id="rideAppWrap">
+            <label for="ordRideApp">Ride App / Courier</label>
+            <input id="ordRideApp" type="text" maxlength="80" placeholder="Pathao / Indrive">
+          </div>
+        </div>
+
+        <!-- Row 4: P&D Delivery Charge · Weight · Free Delivery (inline, compact) -->
+        <div id="pndChargeRow" class="row-pnd-rate">
+          <div class="field">
+            <label for="ordCharge">Delivery Charge (Rs)</label>
+            <input id="ordCharge" type="number" step="1" min="0" inputmode="decimal" placeholder="100">
+          </div>
+          <div class="field">
+            <label for="ordWeight">Weight (Kg)</label>
+            <input id="ordWeight" type="number" step="0.1" min="0" inputmode="decimal" placeholder="0">
+          </div>
+          <div class="field span-mob">
+            <div class="pnd-rate-pill">
+              <label class="check-label" style="font-size:13px;">
+                <input id="ordFree" type="checkbox">
+                <span>Free delivery</span>
+              </label>
+              <strong id="pndRateTag">Rs 100</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Txn ID (only for Fonepay / Bank Transfer) -->
         <div id="txnWrap" class="field hidden">
           <label for="ordTxn">Payment Txn / Ref ID (optional)</label>
           <input id="ordTxn" type="text" maxlength="80" placeholder="Fonepay / Bank ref">
         </div>
 
-        <!-- Pick & Drop Details -->
-        <div id="pndDetailsBox" class="pnd-box">
-          <div class="pnd-box-hdr">
-            <span>🚚 Pick &amp; Drop Details</span>
-            <button type="button" id="refreshPndBranchesBtn" class="btn btn-blue btn-sm">↻ Branches</button>
-          </div>
-          <div class="row2">
-            <div class="field">
-              <label for="ordPndBranch">Destination Branch</label>
-              <input id="ordPndBranch" type="text" list="pndBranchList" placeholder="KATHMANDU VALLEY">
-              <datalist id="pndBranchList"></datalist>
-            </div>
-            <div class="field">
-              <label for="ordPndArea">City / Area</label>
-              <input id="ordPndArea" type="text" list="pndAreaList" placeholder="e.g., Lalitpur, Baneshwor">
-              <datalist id="pndAreaList"></datalist>
-            </div>
-          </div>
-          <div class="row2">
-            <div class="field">
-              <label for="ordPndLandmark">Landmark (optional)</label>
-              <input id="ordPndLandmark" type="text" maxlength="140" placeholder="Near temple / chowk">
-            </div>
-            <div class="field">
-              <label for="ordWeight">Weight (Kg, opt.)</label>
-              <input id="ordWeight" type="number" step="0.1" min="0" inputmode="decimal" placeholder="0.5">
-            </div>
-          </div>
-          <div class="row2" style="align-items:end;">
-            <div class="field" style="margin-bottom:0;">
-              <label for="ordCharge">Delivery Charge (Rs)</label>
-              <input id="ordCharge" type="number" step="1" min="0" inputmode="decimal" placeholder="100">
-            </div>
-            <div class="field" style="margin-bottom:0;padding-bottom:8px;">
-              <label class="check-label">
-                <input id="ordFree" type="checkbox">
-                <span>Free delivery (we bear charge)</span>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <!-- Order Items -->
-        <div class="divider"></div>
-        <div class="card-hdr" style="margin-bottom:8px;">
-          <strong style="font-size:14px;color:var(--plum);">Order Items</strong>
+        <!-- Order Items (compact horizontal rows on desktop, 2-line on phone) -->
+        <div class="divider" style="margin:8px 0 10px;"></div>
+        <div class="card-hdr" style="margin-bottom:7px;">
+          <strong style="font-size:13.5px;color:var(--plum);">Items</strong>
           <button type="button" id="addOrdItemBtn" class="btn btn-secondary btn-sm">+ Add Item</button>
         </div>
         <div id="ordItemsWrap"></div>
 
-        <!-- Live Totals -->
-        <div class="summary-box">
+        <!-- Compact Totals Bar -->
+        <div class="summary-box" style="padding:10px 12px;margin:8px 0 10px;">
           <div class="sum-line"><span>Items Subtotal</span><strong id="sumItems">Rs 0</strong></div>
-          <div class="sum-line" id="sumDelRow"><span>Delivery Charge</span><strong id="sumDelivery">Rs 0</strong></div>
+          <div class="sum-line" id="sumDelRow"><span>Delivery Charge</span><strong id="sumDelivery">Rs 100</strong></div>
           <div class="sum-line big"><span>Total Payable</span><span id="sumPayable">Rs 0</span></div>
-          <div class="sum-line hidden" id="sumCodRow" style="margin-top:6px;color:var(--green);">
+          <div class="sum-line hidden" id="sumCodRow" style="margin-top:5px;color:var(--green);">
             <span>COD to Collect (after Advance)</span><strong id="sumCodDue">Rs 0</strong>
           </div>
         </div>
 
         <!-- Optional Advance Payment (only for New Pick & Drop COD orders) -->
-        <div id="ordAdvBox" class="adv-box hidden">
-          <div class="field" style="margin-bottom:8px;">
+        <div id="ordAdvBox" class="adv-box hidden" style="padding:10px 12px;margin-bottom:10px;">
+          <div class="field" style="margin-bottom:0;">
             <label class="check-label">
               <input id="ordHasAdv" type="checkbox">
-              <span>Customer paid Advance / Partial amount now?</span>
+              <span>Customer paid Advance / Partial now?</span>
             </label>
           </div>
-          <div id="ordAdvFields" class="hidden">
+          <div id="ordAdvFields" class="hidden" style="margin-top:9px;">
             <div class="row2">
               <div class="field">
-                <label for="ordAdvAmt">Advance Amount (Rs)</label>
+                <label for="ordAdvAmt">Advance (Rs)</label>
                 <input id="ordAdvAmt" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00">
               </div>
               <div class="field">
@@ -481,7 +513,7 @@
             </div>
             <div class="row2">
               <div class="field" style="margin-bottom:0;">
-                <label for="ordAdvType">Payment Type</label>
+                <label for="ordAdvType">Type</label>
                 <select id="ordAdvType">
                   <option value="Advance payment">Advance payment</option>
                   <option value="Booking advance">Booking advance</option>
@@ -490,19 +522,20 @@
                 </select>
               </div>
               <div class="field" style="margin-bottom:0;">
-                <label for="ordAdvTxn">Advance Txn ID</label>
+                <label for="ordAdvTxn">Txn ID</label>
                 <input id="ordAdvTxn" type="text" maxlength="80" placeholder="Optional">
               </div>
             </div>
           </div>
         </div>
 
+        <!-- Instruction / Note -->
         <div class="field">
-          <label for="ordNote">Note / Remarks (optional)</label>
-          <input id="ordNote" type="text" maxlength="160" placeholder="Size note, delivery instruction...">
+          <label for="ordNote">Instruction / Note (optional)</label>
+          <input id="ordNote" type="text" maxlength="160" placeholder="Delivery instruction or size note...">
         </div>
 
-        <button id="saveOrdBtn" type="submit" class="btn btn-primary">Save Order</button>
+        <button id="saveOrdBtn" type="submit" class="btn btn-primary">Place Order</button>
       </form>
     </section>
 
@@ -1359,19 +1392,14 @@
       toast('Maximum ' + MAX_ITEMS + ' items per order.', 'err');
       return;
     }
-    const idx = wrap.children.length + 1;
     const div = document.createElement('div');
     div.className = 'item-row';
     div.innerHTML =
-      '<div class="item-row-hdr">' +
-        '<strong style="font-size:13px;color:var(--muted);">Item #' + idx + '</strong>' +
-        '<button type="button" class="btn btn-danger btn-sm ord-rm">Remove</button>' +
-      '</div>' +
-      '<div class="field">' +
-        '<label>Stock Item</label>' +
-        '<select class="ord-code" required>' + buildItemOptions(prefill ? prefill.code : '') + '</select>' +
-      '</div>' +
-      '<div class="row2">' +
+      '<div class="item-grid">' +
+        '<div class="field item-sel-col" style="margin-bottom:0;">' +
+          '<label>Item</label>' +
+          '<select class="ord-code" required>' + buildItemOptions(prefill ? prefill.code : '') + '</select>' +
+        '</div>' +
         '<div class="field" style="margin-bottom:0;">' +
           '<label>Qty</label>' +
           '<input class="ord-qty" type="number" min="1" step="1" inputmode="numeric" value="' + esc(prefill ? prefill.qty : 1) + '" required>' +
@@ -1380,6 +1408,7 @@
           '<label>Amount (Rs)</label>' +
           '<input class="ord-amt" type="number" min="1" step="0.01" inputmode="decimal" value="' + esc(prefill ? prefill.amount : '') + '" placeholder="0" required>' +
         '</div>' +
+        '<button type="button" class="rm-x ord-rm" title="Remove item">&times;</button>' +
       '</div>';
     wrap.appendChild(div);
     recalcOrderTotals();
@@ -1401,9 +1430,21 @@
     const del = $('ordDelivery').value;
     const mode = $('ordMode').value;
     const isPnd = del === 'Pick & Drop';
-    $('pndDetailsBox').classList.toggle('hidden', !isPnd);
-    $('rideAppWrap').classList.toggle('hidden', del !== 'Ride app' && del !== 'Other');
+    const isAlt = (del === 'Ride app' || del === 'Other');
+    $('pndLocRow').classList.toggle('hidden', !isPnd);
+    $('pndChargeRow').classList.toggle('hidden', !isPnd);
+    $('refreshPndBranchesBtn').classList.toggle('hidden', !isPnd);
+    $('altAddrRow').classList.toggle('hidden', !isAlt);
+    $('phoneStar').classList.toggle('hidden', del === 'Customer pickup');
     $('txnWrap').classList.toggle('hidden', mode !== 'Fonepay' && mode !== 'Bank Transfer');
+
+    if (isPnd && !$('ordPndBranch').value.trim()) {
+      $('ordPndBranch').value = 'KATHMANDU VALLEY';
+      updateAreaDatalist('KATHMANDU VALLEY', 'pndAreaList');
+    }
+    if (isPnd && !S.chargeManual && $('ordCharge').value === '') {
+      autoSetDeliveryCharge();
+    }
 
     const showAdv = !S.editOrderNo && mode === 'Pick & Drop COD';
     $('ordAdvBox').classList.toggle('hidden', !showAdv);
@@ -1419,9 +1460,7 @@
   function recalcOrderTotals() {
     const rows = document.querySelectorAll('#ordItemsWrap .item-row');
     let sub = 0;
-    rows.forEach((row, i) => {
-      const h = row.querySelector('.item-row-hdr strong');
-      if (h) h.textContent = 'Item #' + (i + 1);
+    rows.forEach((row) => {
       const rm = row.querySelector('.ord-rm');
       if (rm) rm.classList.toggle('hidden', rows.length === 1);
       sub += Number(row.querySelector('.ord-amt').value) || 0;
@@ -1432,6 +1471,7 @@
     const chargePayable = (isPnd && !isFree) ? chg : 0;
     const payable = Math.round((sub + chargePayable) * 100) / 100;
 
+    $('pndRateTag').textContent = isFree ? 'FREE' : fmtRs(chg);
     $('sumItems').textContent = fmtRs(sub);
     $('sumDelRow').classList.toggle('hidden', !isPnd);
     $('sumDelivery').textContent = isFree ? 'FREE (Rs ' + chg + ' borne)' : fmtRs(chg);
@@ -1452,8 +1492,8 @@
     S.chargeManual = false;
     $('editBanner').classList.remove('show');
     $('orderFormTitle').textContent = 'New Order';
-    $('orderFormSub').textContent = 'Saves to Sales sheet';
-    $('saveOrdBtn').textContent = 'Save Order';
+    $('orderFormSub').textContent = 'Quick entry · synced with Pick & Drop';
+    $('saveOrdBtn').textContent = 'Place Order';
     $('ordDate').value = todayLocal();
     $('ordCustomer').value = '';
     $('ordPhone').value = '';
@@ -1462,11 +1502,12 @@
     $('ordDelivery').value = 'Pick & Drop';
     $('ordRideApp').value = '';
     $('ordTxn').value = '';
-    $('ordPndBranch').value = '';
+    $('ordPndBranch').value = 'KATHMANDU VALLEY';
+    updateAreaDatalist('KATHMANDU VALLEY', 'pndAreaList');
     $('ordPndArea').value = '';
     $('ordPndLandmark').value = '';
     $('ordWeight').value = '';
-    $('ordCharge').value = '';
+    $('ordCharge').value = '100';
     $('ordFree').checked = false;
     $('ordHasAdv').checked = false;
     $('ordAdvAmt').value = '';
@@ -1490,19 +1531,23 @@
     $('orderFormSub').textContent = 'Changes logged in Edit Log';
     $('saveOrdBtn').textContent = 'Update Order';
 
+    const del = o.delivery || 'Pick & Drop';
     $('ordDate').value = o.date || todayLocal();
     $('ordSource').value = o.source || S.cfg.sources[0] || '';
     $('ordCustomer').value = o.customer || '';
     $('ordPhone').value = o.phone || '';
     $('ordPhone2').value = o.secondaryPhone || '';
     $('ordAddress').value = o.address || '';
-    $('ordDelivery').value = o.delivery || 'Pick & Drop';
+    $('ordDelivery').value = del;
     $('ordMode').value = o.mode || S.cfg.modes[0] || '';
     $('ordRideApp').value = o.rideApp || (cardFallback && cardFallback.detail) || '';
     $('ordTxn').value = o.txn || '';
-    $('ordPndBranch').value = o.pndBranch || '';
-    updateAreaDatalist(o.pndBranch || '', 'pndAreaList');
-    $('ordPndArea').value = o.pndArea || '';
+
+    const branch = o.pndBranch || (del === 'Pick & Drop' ? inferBranchClient(o.address) : '');
+    $('ordPndBranch').value = branch;
+    updateAreaDatalist(branch, 'pndAreaList');
+    // Fallback to legacy address if older order has no separate pndArea saved yet
+    $('ordPndArea').value = o.pndArea || (del === 'Pick & Drop' ? (o.address || '') : '');
     $('ordPndLandmark').value = o.pndLandmark || '';
     $('ordWeight').value = o.weight || '';
     $('ordCharge').value = o.charge !== '' && o.charge != null ? o.charge : '';
@@ -1511,6 +1556,8 @@
 
     $('ordItemsWrap').innerHTML = '';
     (o.items || []).forEach((it) => addOrderItemRow(it));
+    if (!$('ordPndBranch').value) $('ordPndBranch').value = 'KATHMANDU VALLEY';
+    if ($('ordCharge').value === '') $('ordCharge').value = '100';
     if (!$('ordItemsWrap').children.length) addOrderItemRow();
 
     updateOrderFormVisibility();
@@ -1919,6 +1966,8 @@
     $('autoSyncChk').checked = isAutoSync();
     if (!$('ordDate').value) $('ordDate').value = todayLocal();
     if (!$('ordersDate').value) $('ordersDate').value = todayLocal();
+    if (!$('ordPndBranch').value) $('ordPndBranch').value = 'KATHMANDU VALLEY';
+    if ($('ordCharge').value === '') $('ordCharge').value = '100';
     if (!$('ordItemsWrap').children.length) addOrderItemRow();
     renderConfigControls();
     updateQueueUI();
@@ -1996,11 +2045,24 @@
     const delivery = $('ordDelivery').value;
     const mode = $('ordMode').value;
     const phone = $('ordPhone').value.trim();
-    const address = $('ordAddress').value.trim();
+    const isPndMethod = (delivery === 'Pick & Drop');
+    const pndBranchVal = isPndMethod ? String($('ordPndBranch').value || 'KATHMANDU VALLEY').trim().toUpperCase() : '';
+    const pndAreaVal = isPndMethod ? String($('ordPndArea').value || '').trim() : '';
+    const pndLandmarkVal = isPndMethod ? String($('ordPndLandmark').value || '').trim() : '';
+    // Merge P&D location into Sales Address automatically (zero duplicate typing!)
+    const address = isPndMethod
+      ? [pndAreaVal, pndLandmarkVal].filter(Boolean).join(', ')
+      : $('ordAddress').value.trim();
 
     if (!customer) { toast('Enter customer name.', 'err'); return; }
-    if (delivery !== 'Customer pickup' && (!phone || !address)) {
-      toast('Phone and address are required for delivery.', 'err'); return;
+    if (delivery !== 'Customer pickup' && !phone) {
+      toast('Enter customer mobile number.', 'err'); return;
+    }
+    if (isPndMethod && (!pndBranchVal || !pndAreaVal)) {
+      toast('Enter Destination Branch and Area / City.', 'err'); return;
+    }
+    if ((delivery === 'Ride app' || delivery === 'Other') && !address) {
+      toast('Enter delivery address.', 'err'); return;
     }
     if (delivery === 'Ride app' && mode === 'Pick & Drop COD') {
       toast('Ride app orders must be paid in advance.', 'err'); return;
@@ -2029,13 +2091,13 @@
       }
     }
 
-    const isPnd = delivery === 'Pick & Drop';
+    const isPnd = isPndMethod;
     const chargeRaw = $('ordCharge').value;
     const charge = isPnd && chargeRaw !== '' ? Number(chargeRaw) : '';
     const free = (isPnd && $('ordFree').checked) ? 'Yes' : 'No';
-    const branch = isPnd ? String($('ordPndBranch').value || inferBranchClient(address)).trim().toUpperCase() : '';
-    const area = isPnd ? String($('ordPndArea').value || '').trim() : '';
-    const landmark = isPnd ? String($('ordPndLandmark').value || '').trim() : '';
+    const branch = pndBranchVal;
+    const area = pndAreaVal;
+    const landmark = pndLandmarkVal;
     const weightRaw = $('ordWeight').value;
     const weight = (isPnd && weightRaw !== '' && Number(weightRaw) > 0) ? Number(weightRaw) : '';
 
@@ -2259,11 +2321,15 @@
   $('ordFree').addEventListener('change', recalcOrderTotals);
   $('ordAdvAmt').addEventListener('input', recalcOrderTotals);
   $('ordCharge').addEventListener('input', () => { S.chargeManual = true; recalcOrderTotals(); });
-  $('ordAddress').addEventListener('blur', () => {
-    if ($('ordDelivery').value === 'Pick & Drop' && !$('ordPndBranch').value.trim() && $('ordAddress').value.trim()) {
-      const b = inferBranchClient($('ordAddress').value);
-      $('ordPndBranch').value = b;
-      updateAreaDatalist(b, 'pndAreaList');
+  $('ordPndArea').addEventListener('blur', () => {
+    if ($('ordDelivery').value !== 'Pick & Drop') return;
+    const areaTxt = $('ordPndArea').value.trim();
+    if (!areaTxt) return;
+    const curB = $('ordPndBranch').value.trim().toUpperCase();
+    const guessed = inferBranchClient(areaTxt);
+    if (!curB || (curB === 'KATHMANDU VALLEY' && guessed !== 'KATHMANDU VALLEY')) {
+      $('ordPndBranch').value = guessed;
+      updateAreaDatalist(guessed, 'pndAreaList');
       autoSetDeliveryCharge();
     }
   });
