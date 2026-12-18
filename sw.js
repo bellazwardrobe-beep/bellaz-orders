@@ -1,6 +1,6 @@
 // Bellaz Orders PWA — Service Worker (Production Hardened)
 // Bump CACHE on every HTML/JS/CSS update pushed to GitHub.
-const CACHE = 'bellaz-orders-v10';
+const CACHE = 'bellaz-orders-v11';
 const CORE_FILES = [
   './',
   './index.html',
