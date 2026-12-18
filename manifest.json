@@ -1,15 +1,31 @@
 {
-  "name": "Bellaz Orders",
-  "short_name": "Bellaz",
+  "name": "Bellaz Orders \u2014 Staff App",
+  "short_name": "Bellaz Orders",
+  "description": "Offline-first order entry, Pick & Drop dispatch, returns, exchanges & stock lookup for Bellaz Wardrobe staff.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#faf7f9",
   "theme_color": "#5B2A4E",
+  "background_color": "#F7F3F6",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
